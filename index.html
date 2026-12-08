@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Full-Stack Hybrid Engineering Handbook &amp; Roadmap (2026)</title>
+
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#222222" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DevHandbook" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Prism.js Syntax Highlighting Theme -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#FAF3E1',
+            cotton: '#F5E7C6',
+            ink: '#222222',
+            muted: '#57534E',
+            tangerine: '#FF6D1F',
+            'tangerine-dark': '#E55A10',
+            success: '#15803D',
+            'success-tint': '#DCFCE7',
+            warning: '#B45309',
+            'warning-tint': '#FEF3C7',
+            codebg: '#0D1117',
+            codefg: '#F8FAFC',
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Dual Theme & UX Styles -->
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Google Identity Services (OAuth 2.0 for Drive AppData Sync) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+
+<body class="t-page font-sans antialiased selection:bg-tangerine selection:text-white min-h-screen overflow-x-hidden">
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div class="flex min-h-screen w-full">
+
+    <!-- ==================== DESKTOP FIXED LEFT SIDEBAR (>= 1024px) ==================== -->
+    <aside class="hidden lg:flex lg:flex-col w-[285px] shrink-0 t-subtle border-r-2 t-border sticky top-0 h-screen overflow-y-auto no-print">
+      <!-- Brand Header -->
+      <div class="p-4 border-b-2 t-border t-page space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-lg t-accent border-2 t-border t-shadow-sm flex items-center justify-center font-display font-bold text-sm shrink-0">
+              26
+            </div>
+            <div class="min-w-0">
+              <p class="font-display font-bold text-sm leading-tight truncate">HYBRID HANDBOOK</p>
+              <p class="font-mono text-[10px] t-muted uppercase tracking-wider">Full-Stack • 35 Lessons</p>
+            </div>
+          </div>
+          <button type="button" class="js-theme-toggle w-9 h-9 rounded-lg t-surface border-2 t-border t-shadow-sm t-btn-press flex items-center justify-center cursor-pointer text-sm" title="Toggle Dark / Warm Paper theme (T)" aria-label="Toggle theme">
+            <span class="js-theme-icon">🌙</span>
+          </button>
+        </div>
+
+        <!-- Overall Progress Bar -->
+        <div class="t-surface border-2 t-border rounded-lg p-3 space-y-1.5">
+          <div class="flex items-center justify-between font-mono text-xs font-bold">
+            <span class="t-muted">MASTERY</span>
+            <span id="sidebarPct" class="t-accent-text">0%</span>
+          </div>
+          <div class="w-full h-2.5 t-subtle border t-border rounded-full overflow-hidden">
+            <div id="sidebarBar" class="h-full t-accent transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[10px] t-muted">
+            <span id="sidebarLessonsCount">0/35 lessons</span>
+            <span id="sidebarMilestonesCount">0/7 projects</span>
+          </div>
+        </div>
+
+        <!-- Google Account Cloud Sync Card -->
+        <div id="desktopGoogleCard" class="t-surface border-2 t-border rounded-lg p-3 space-y-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Primary View Switcher -->
+      <nav class="p-3 border-b-2 t-border space-y-1.5" aria-label="Main views">
+        <button type="button" data-view="curriculum" class="js-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-display font-bold text-sm border-2 transition-all cursor-pointer text-left">
+          <span>📚</span><span>Curriculum &amp; Lessons</span>
+        </button>
+        <button type="button" data-view="flowlab" class="js-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg font-display font-bold text-sm border-2 transition-all cursor-pointer text-left">
+          <span>⚡</span><span>Request Flow Lab</span>
+        </button>
+        <button type="button" data-view="schedule" class="js-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg font-display font-bold text-sm border-2 transition-all cursor-pointer text-left">
+          <span class="flex items-center gap-2.5"><span>⏱</span><span>Schedule &amp; Timer</span></span>
+          <span id="sidebarTimerMini" class="hidden px-1.5 py-0.5 rounded t-accent font-mono text-[10px]"></span>
+        </button>
+        <button type="button" data-view="saved" class="js-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg font-display font-bold text-sm border-2 transition-all cursor-pointer text-left">
+          <span class="flex items-center gap-2.5"><span>🔖</span><span>Bookmarks &amp; Notes</span></span>
+          <span id="sidebarSavedBadge" class="px-1.5 py-0.5 rounded t-ink-panel font-mono text-[10px]">0</span>
+        </button>
+      </nav>
+
+      <!-- Phase Quick-Jump List -->
+      <div class="p-3 flex-1 space-y-1.5">
+        <p class="px-2 font-mono text-[10px] font-bold uppercase tracking-wider t-muted mb-2">
+          7 Phases Quick-Jump
+        </p>
+        <div id="desktopPhaseList" class="space-y-1.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Sidebar Footer Reset -->
+      <div class="p-3 border-t-2 t-border t-page">
+        <button id="btnSidebarReset" type="button" class="w-full py-2 px-3 rounded-lg t-surface hover:opacity-90 font-mono text-xs font-bold border-2 t-border transition-colors cursor-pointer">
+          Reset All Progress
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== RIGHT MAIN WORKSPACE ==================== -->
+    <div class="flex-1 min-w-0 flex flex-col pb-24 lg:pb-8">
+
+      <!-- MOBILE COMPACT STICKY TOP BAR (< 1024px) -->
+      <header class="lg:hidden sticky top-0 z-30 t-header backdrop-blur-md border-b-2 t-border px-3 pb-2.5 safe-top no-print">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="btnOpenMobileDrawer" type="button" class="w-10 h-10 rounded-lg t-surface border-2 t-border t-shadow-sm flex items-center justify-center shrink-0 cursor-pointer" aria-label="Open phases menu">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div class="min-w-0">
+              <p class="font-display font-bold text-sm leading-tight truncate">Hybrid Handbook</p>
+              <div class="flex items-center gap-1.5">
+                <span class="js-net-pill inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[9px] font-bold border t-success-tint">
+                  <span class="js-net-dot w-1.5 h-1.5 rounded-full bg-current"></span>
+                  <span class="js-net-label">Online</span>
+                </span>
+                <span id="mobileSyncBadge" class="font-mono text-[9px] font-bold t-muted truncate">Local</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnMobileGoogle" class="h-10 px-2.5 rounded-lg t-surface border-2 t-border t-shadow-sm font-mono text-[11px] font-bold flex items-center gap-1.5 cursor-pointer" aria-label="Google Sync">
+              <span id="mobileGoogleDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="mobileGoogleLabel">Sync</span>
+            </button>
+            <button type="button" class="js-theme-toggle w-10 h-10 rounded-lg t-surface border-2 t-border t-shadow-sm flex items-center justify-center cursor-pointer text-sm" aria-label="Toggle theme">
+              <span class="js-theme-icon">🌙</span>
+            </button>
+            <span id="mobilePctPill" class="px-2.5 py-1.5 rounded-lg t-accent font-mono text-xs font-bold border-2 t-border">
+              0%
+            </span>
+            <button id="btnMobileSearchToggle" type="button" class="w-10 h-10 rounded-lg t-surface border-2 t-border t-shadow-sm flex items-center justify-center cursor-pointer" aria-label="Toggle search">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Expandable Search Bar -->
+        <div id="mobileSearchWrap" class="hidden mt-2.5">
+          <input
+            id="mobileSearchInput"
+            type="text"
+            placeholder="Search 35 lessons, code, traps (e.g. CORS, RLS, JWT)..."
+            class="w-full px-3.5 py-2.5 rounded-lg t-surface border-2 t-border text-sm font-medium focus:outline-none"
+          />
+        </div>
+      </header>
+
+      <!-- DESKTOP STICKY TOP UTILITY BAR (>= 1024px) -->
+      <header class="hidden lg:flex sticky top-0 z-30 t-header backdrop-blur-md border-b-2 t-border px-6 py-3 items-center justify-between gap-4 no-print">
+        <!-- Search Input -->
+        <div class="relative flex-1 max-w-xl">
+          <svg class="w-4 h-4 t-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+          </svg>
+          <input
+            id="desktopSearchInput"
+            type="text"
+            placeholder='Search 35 lessons, quizzes &amp; traps — press "/" (e.g. "AbortController", "RLS", "Docker")'
+            class="w-full pl-10 pr-9 py-2 rounded-lg t-surface border-2 t-border text-sm font-medium focus:outline-none"
+          />
+          <button id="btnClearDesktopSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded t-subtle font-mono text-xs font-bold cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <!-- Status Filter + Data Portability + Print -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="js-net-pill inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-mono text-[11px] font-bold border-2 t-success-tint" title="Network status — works offline once installed">
+            <span class="js-net-dot w-2 h-2 rounded-full bg-current"></span>
+            <span class="js-net-label">Online</span>
+          </span>
+
+          <button type="button" class="js-install-btn hidden px-3 py-2 rounded-lg t-ink-panel border-2 t-border font-mono text-xs font-bold t-shadow-sm t-btn-press cursor-pointer">
+            ⬇ Install App
+          </button>
+
+          <select id="statusFilterSelect" class="px-3 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold cursor-pointer" aria-label="Filter lessons by status">
+            <option value="all">Status: All</option>
+            <option value="pending">Status: To Learn</option>
+            <option value="mastered">Status: Mastered</option>
+          </select>
+
+          <button id="btnExportJson" type="button" class="px-3 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold t-shadow-sm t-btn-press cursor-pointer" title="Export progress JSON">
+            Export JSON
+          </button>
+
+          <label class="px-3 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold t-shadow-sm t-btn-press cursor-pointer" title="Import progress JSON">
+            Import
+            <input id="inputImportJson" type="file" accept="application/json" class="hidden" />
+          </label>
+
+          <button id="btnPrintPdf" type="button" class="px-3 py-2 rounded-lg t-accent border-2 t-border font-mono text-xs font-bold t-shadow-sm t-btn-press cursor-pointer">
+            Print / PDF
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
+
+        <!-- VIEW 1: CURRICULUM & LESSONS -->
+        <section id="view-curriculum" class="space-y-5">
+          <!-- Hero Learning Dashboard Card -->
+          <div class="t-surface border-2 t-border rounded-xl t-shadow p-5 sm:p-7 print-card space-y-5">
+            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-md t-subtle border-2 t-border font-mono text-[11px] font-bold uppercase">
+                    7 Tracks • 35 Lessons • 35 Quizzes • 7 Projects
+                  </span>
+                  <span class="px-2.5 py-1 rounded-md t-ink-panel font-mono text-[11px] font-semibold">
+                    React • Django • DRF • PostgreSQL • Supabase • Docker
+                  </span>
+                </div>
+                <h1 class="font-display font-bold text-2xl sm:text-4xl leading-tight tracking-tight">
+                  Full-Stack Hybrid Engineering Handbook <span class="t-accent-text">(2026)</span>
+                </h1>
+                <p class="text-sm sm:text-base t-muted leading-relaxed max-w-2xl">
+                  Interactive step-by-step lessons with syntax-highlighted production code, debugging traps, checklists, micro-quizzes, and Google Drive sync across devices.
+                </p>
+              </div>
+
+              <!-- Quick Resume Learning CTA -->
+              <div class="shrink-0 w-full md:w-64 t-subtle border-2 t-border rounded-xl p-4 space-y-2.5 no-print">
+                <div class="flex items-center justify-between font-mono text-[11px] font-bold">
+                  <span class="t-accent-text uppercase">Next Up</span>
+                  <span id="heroStreakBadge" class="px-2 py-0.5 rounded t-surface border t-border">🔥 0d streak</span>
+                </div>
+                <p id="heroNextTitle" class="font-display font-bold text-sm leading-snug line-clamp-2">
+                  #1 Semantic HTML5, Forms &amp; Accessibility
+                </p>
+                <button id="btnResumeNext" type="button" class="w-full py-2 px-3 rounded-lg t-accent border-2 t-border t-shadow-sm t-btn-press font-mono text-xs font-bold cursor-pointer">
+                  Resume Learning →
+                </button>
+              </div>
+            </div>
+
+            <!-- Compact Stats Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              <div class="t-page border-2 t-border rounded-lg px-3 py-2">
+                <p class="font-mono text-[10px] font-bold uppercase t-muted">Mastered</p>
+                <p id="statMastered" class="font-display font-bold text-lg">0 / 35</p>
+              </div>
+              <div class="t-page border-2 t-border rounded-lg px-3 py-2">
+                <p class="font-mono text-[10px] font-bold uppercase t-muted">Quizzes Passed</p>
+                <p id="statQuizzes" class="font-display font-bold text-lg">0 / 35</p>
+              </div>
+              <div class="t-page border-2 t-border rounded-lg px-3 py-2">
+                <p class="font-mono text-[10px] font-bold uppercase t-muted">Shipped Milestones</p>
+                <p id="statProjects" class="font-display font-bold text-lg">0 / 7</p>
+              </div>
+              <div class="t-page border-2 t-border rounded-lg px-3 py-2">
+                <p class="font-mono text-[10px] font-bold uppercase t-muted">Focus Sprints</p>
+                <p id="statSprints" class="font-display font-bold text-lg">0</p>
+              </div>
+            </div>
+
+            <!-- Mobile-only Quick Filter & Export Row -->
+            <div class="lg:hidden pt-3 border-t-2 t-border-soft flex flex-wrap items-center gap-2 no-print">
+              <select id="mobileStatusFilter" class="px-2.5 py-2 rounded-lg t-page border-2 t-border font-mono text-xs font-bold">
+                <option value="all">All Status</option>
+                <option value="pending">To Learn</option>
+                <option value="mastered">Mastered</option>
+              </select>
+              <button id="btnMobileExport" type="button" class="px-2.5 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold">Export</button>
+              <label class="px-2.5 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold cursor-pointer">
+                Import
+                <input id="inputMobileImport" type="file" accept="application/json" class="hidden" />
+              </label>
+              <button id="btnMobilePrint" type="button" class="px-2.5 py-2 rounded-lg t-accent border-2 t-border font-mono text-xs font-bold">PDF</button>
+            </div>
+          </div>
+
+          <!-- Horizontal Topic Filter Chips -->
+          <div id="topicTagsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 no-print" role="tablist" aria-label="Filter by topic">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Active Search / Filter Notice -->
+          <div id="searchNotice" class="hidden t-subtle border-2 t-border rounded-lg px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-mono no-print">
+            <span id="searchNoticeText"></span>
+            <button id="btnResetSearchFilter" type="button" class="underline font-bold t-accent-text cursor-pointer">Clear Filters</button>
+          </div>
+
+          <!-- Phases & Lesson Cards Container -->
+          <div id="curriculumContainer" class="space-y-8">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="curriculumEmpty" class="hidden t-surface border-2 t-border rounded-xl t-shadow p-8 text-center space-y-2">
+            <p class="font-mono text-xs font-bold t-accent-text uppercase">No Lessons Found</p>
+            <h3 class="font-display font-bold text-xl">No topics match your current filter</h3>
+            <p class="text-sm t-muted">Try clearing your search or switching topic/status filters back to All.</p>
+          </div>
+        </section>
+
+        <!-- VIEW 2: INTERACTIVE REQUEST FLOW LAB -->
+        <section id="view-flowlab" class="hidden space-y-6">
+          <div class="t-surface border-2 t-border rounded-xl t-shadow p-5 sm:p-7 space-y-5">
+            <div>
+              <span class="px-2.5 py-1 rounded t-accent font-mono text-xs font-bold uppercase">Interactive Architecture Lab</span>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl mt-2">Full-Stack Request Lifecycle Simulator</h2>
+              <p class="text-sm sm:text-base t-muted mt-1">
+                Simulate real <code class="font-mono text-xs t-subtle px-1.5 py-0.5 rounded border t-border">POST /api/tasks/</code> scenarios or click any stage to inspect payloads, HTTP status codes, and exact fixes.
+              </p>
+            </div>
+
+            <!-- Interactive Scenario Simulator -->
+            <div class="t-page border-2 t-border rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-mono text-xs font-bold uppercase t-muted">1. Simulate Request Scenario</p>
+                <span id="flowScenarioBadge" class="px-2.5 py-0.5 rounded font-mono text-[11px] font-bold border"></span>
+              </div>
+              <div id="flowScenarioBtns" class="flex flex-wrap gap-2">
+                <!-- Populated by JS -->
+              </div>
+              <div id="flowScenarioTrace" class="t-surface border-2 t-border rounded-lg p-3.5 space-y-1.5 font-mono text-xs">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- 6 Clickable Pipeline Stages -->
+            <div class="space-y-2">
+              <p class="font-mono text-xs font-bold uppercase t-muted">2. Inspect Pipeline Stage</p>
+              <div id="flowStagesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Active Stage Detail Inspector -->
+            <div id="flowStageDetail" class="t-page border-2 t-border rounded-xl p-5 sm:p-6 space-y-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: DAILY HYBRID SCHEDULE & FOCUS TIMER -->
+        <section id="view-schedule" class="hidden space-y-6">
+          <!-- Built-In Interactive Focus Timer -->
+          <div class="t-surface border-2 t-border rounded-xl t-shadow p-5 sm:p-7 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 t-border-soft pb-4">
+              <div>
+                <span class="px-2.5 py-1 rounded t-accent font-mono text-xs font-bold uppercase">Deep Work Engine</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl mt-2">Hybrid Focus Timer</h2>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="t-subtle border-2 t-border rounded-lg px-3.5 py-2 text-center">
+                  <p class="font-mono text-[10px] font-bold uppercase t-muted">Sessions Done</p>
+                  <p id="timerSessionsCount" class="font-display font-bold text-xl">0</p>
+                </div>
+                <button id="btnToggleBeep" type="button" class="px-3 py-2.5 rounded-lg t-page border-2 t-border font-mono text-xs font-bold cursor-pointer" title="Toggle Web Audio completion beep">
+                  🔊 Beep: ON
+                </button>
+              </div>
+            </div>
+
+            <!-- Timer Controls & SVG Progress Ring -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div class="t-ink-panel border-2 t-border rounded-xl p-6 text-center space-y-4">
+                <p id="timerModeLabel" class="font-mono text-xs uppercase tracking-widest t-accent-text font-bold">
+                  Build &amp; Debug Sprint
+                </p>
+
+                <!-- SVG Countdown Ring -->
+                <div class="relative w-44 h-44 mx-auto flex items-center justify-center">
+                  <svg class="w-44 h-44 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.16)" stroke-width="8" fill="none" />
+                    <circle id="timerRing" cx="60" cy="60" r="52" stroke="#FF6D1F" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="326.73" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <p id="timerDisplay" class="font-mono font-bold text-4xl tracking-tight">25:00</p>
+                    <p id="timerPresetLabel" class="font-mono text-[10px] opacity-70 uppercase mt-1">25 MIN SPRINT</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-center gap-2.5">
+                  <button id="btnTimerStartPause" type="button" class="px-5 py-2.5 rounded-lg t-accent font-mono text-xs font-bold border-2 border-linen cursor-pointer">
+                    Start Focus
+                  </button>
+                  <button id="btnTimerReset" type="button" class="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-linen font-mono text-xs font-bold border-2 border-linen/40 cursor-pointer">
+                    Reset
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <p class="font-mono text-xs font-bold uppercase t-muted mb-2">1. Select Duration Preset</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" data-mins="25" class="js-timer-preset px-3.5 py-2 rounded-lg t-accent border-2 t-border font-mono text-xs font-bold cursor-pointer">25 min</button>
+                    <button type="button" data-mins="45" class="js-timer-preset px-3.5 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold cursor-pointer">45 min</button>
+                    <button type="button" data-mins="60" class="js-timer-preset px-3.5 py-2 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold cursor-pointer">60 min</button>
+                  </div>
+                </div>
+                <div>
+                  <p class="font-mono text-xs font-bold uppercase t-muted mb-2">2. Select Hybrid Block</p>
+                  <select id="timerBlockSelect" class="w-full px-3 py-2.5 rounded-lg t-page border-2 t-border font-mono text-xs font-bold cursor-pointer">
+                    <option value="Deep Mental Model (Docs)">Block 1: Deep Mental Model (35m)</option>
+                    <option value="Build & Debug Sprint" selected>Block 2: Build &amp; Debug Sprint (75m)</option>
+                    <option value="Python DSA Pattern">Block 3: Python DSA Pattern (40m)</option>
+                  </select>
+                </div>
+                <div>
+                  <p class="font-mono text-xs font-bold uppercase t-muted mb-2">3. Focus Lesson (Optional)</p>
+                  <select id="timerLessonSelect" class="w-full px-3 py-2.5 rounded-lg t-page border-2 t-border font-mono text-xs font-bold cursor-pointer">
+                    <option value="">General Study Session</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily 2.5 Hour Hybrid Split -->
+          <div class="t-surface border-2 t-border rounded-xl t-shadow p-5 sm:p-7 space-y-5">
+            <div>
+              <span class="px-2.5 py-1 rounded t-subtle border-2 t-border font-mono text-xs font-bold uppercase">2.5 Hours / Day Routine</span>
+              <h2 class="font-display font-bold text-2xl mt-2">Daily Hybrid Execution Plan</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="t-page border-2 t-border rounded-xl p-4 space-y-2">
+                <div class="flex justify-between font-mono text-xs font-bold">
+                  <span class="px-2 py-0.5 rounded t-ink-panel">BLOCK 1</span>
+                  <span class="t-accent-text">35 MIN</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Deep Mental Model</h3>
+                <p class="text-sm t-muted">Read 1 lesson from this Handbook + official docs. Understand <em>why</em> it exists before touching code.</p>
+              </div>
+              <div class="t-subtle border-2 t-border rounded-xl p-4 space-y-2">
+                <div class="flex justify-between font-mono text-xs font-bold">
+                  <span class="px-2 py-0.5 rounded t-accent">BLOCK 2</span>
+                  <span class="t-accent-text">75 MIN</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Build &amp; Debug</h3>
+                <p class="text-sm">Complete the 15-Min Drill + add the feature to your Phase Milestone project. Commit and push to GitHub.</p>
+              </div>
+              <div class="t-page border-2 t-border rounded-xl p-4 space-y-2">
+                <div class="flex justify-between font-mono text-xs font-bold">
+                  <span class="px-2 py-0.5 rounded t-ink-panel">BLOCK 3</span>
+                  <span class="t-accent-text">40 MIN</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Python DSA</h3>
+                <p class="text-sm t-muted">Solve 1–2 NeetCode problems in Python. Write Time/Space Big-O comments without peeking at solutions early.</p>
+              </div>
+            </div>
+
+            <div class="t-ink-panel rounded-xl p-5 border-2 t-border">
+              <p class="font-mono text-xs font-bold t-accent-text uppercase">Weekend Shipping Sprint (Saturday)</p>
+              <p class="text-sm opacity-90 mt-1.5 leading-relaxed">
+                Dedicate 2–3 hours on Saturday to leave <code class="font-mono t-accent-text">localhost</code>: deploy your latest milestone to GitHub Pages, Vercel, or Render, test it on your phone, and write a clean README explaining your architecture.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: BOOKMARKS, QUIZZES & NOTES -->
+        <section id="view-saved" class="hidden space-y-6">
+          <div class="t-surface border-2 t-border rounded-xl t-shadow p-5 sm:p-7 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <span class="px-2.5 py-1 rounded t-subtle border-2 t-border font-mono text-xs font-bold uppercase">Personal Knowledge Base</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl mt-2">Bookmarks, Quizzes &amp; Notes</h2>
+                <p class="text-sm t-muted mt-1">Saved offline in your browser and synced automatically when signed in with Google.</p>
+              </div>
+              <button id="btnSavedSyncNow" type="button" class="px-4 py-2 rounded-lg t-accent border-2 t-border t-shadow-sm t-btn-press font-mono text-xs font-bold cursor-pointer self-start">
+                ☁ Sync with Google
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              <h3 class="font-display font-bold text-lg border-b-2 t-border-soft pb-2">🔖 Bookmarked Lessons</h3>
+              <div id="bookmarksList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <h3 class="font-display font-bold text-lg border-b-2 t-border-soft pb-2">📝 Saved Personal Notes</h3>
+              <div id="notesList" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE STICKY BOTTOM NAV BAR (< 1024px) ==================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 t-surface border-t-2 t-border grid grid-cols-4 safe-bottom no-print" aria-label="Mobile navigation">
+    <button type="button" data-view="curriculum" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[10px] font-bold cursor-pointer">
+      <span class="text-base">📚</span><span>Roadmap</span>
+    </button>
+    <button type="button" data-view="flowlab" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[10px] font-bold cursor-pointer">
+      <span class="text-base">⚡</span><span>Flow Lab</span>
+    </button>
+    <button type="button" data-view="schedule" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[10px] font-bold cursor-pointer">
+      <span class="text-base">⏱</span><span>Timer</span>
+    </button>
+    <button type="button" data-view="saved" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[10px] font-bold cursor-pointer">
+      <span class="text-base">🔖</span><span>Saved</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MOBILE PHASES SLIDE-OVER DRAWER ==================== -->
+  <div id="mobileDrawerBackdrop" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] lg:hidden no-print">
+    <div class="w-[295px] max-w-[86vw] h-full t-subtle border-r-2 t-border flex flex-col overflow-y-auto">
+      <div class="p-4 t-page border-b-2 t-border flex items-center justify-between">
+        <p class="font-display font-bold text-base">Menu &amp; Phases</p>
+        <button id="btnCloseMobileDrawer" type="button" class="w-9 h-9 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="mobileGoogleCard" class="p-3 border-b-2 t-border t-page">
+        <!-- Rendered by JS -->
+      </div>
+      <div id="mobilePhaseList" class="p-3 space-y-2 flex-1">
+        <!-- Populated by JS -->
+      </div>
+      <div class="p-3 border-t-2 t-border t-page space-y-2">
+        <button type="button" class="js-install-btn hidden w-full py-2.5 rounded-lg t-accent border-2 t-border t-shadow-sm font-mono text-xs font-bold cursor-pointer">
+          ⬇ Install App on Phone
+        </button>
+        <button id="btnMobileReset" type="button" class="w-full py-2.5 rounded-lg t-surface border-2 t-border font-mono text-xs font-bold cursor-pointer">
+          Reset All Progress
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STEP-BY-STEP LESSON READER MODAL / SLIDE-OVER ==================== -->
+  <div id="lessonReaderBackdrop" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex justify-end no-print" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+    <div id="lessonReaderPanel" class="reader-animate w-full lg:max-w-4xl h-full t-page border-l-0 lg:border-l-2 t-border flex flex-col overflow-hidden">
+      <!-- Reader Sticky Header -->
+      <div class="t-surface border-b-2 t-border shrink-0">
+        <div class="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="readerBreadcrumb" class="font-mono text-[11px] font-bold uppercase t-accent-text truncate"></p>
+            <h2 id="readerTitle" class="font-display font-bold text-lg sm:text-xl truncate"></h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnReaderBookmark" type="button" class="px-3 py-2 rounded-lg t-subtle border-2 t-border font-mono text-xs font-bold cursor-pointer" title="Bookmark lesson">
+              🔖 Save
+            </button>
+            <button id="btnCloseReader" type="button" class="w-9 h-9 rounded-lg t-surface hover:opacity-80 border-2 t-border font-mono text-sm font-bold cursor-pointer" aria-label="Close lesson reader">
+              ✕
+            </button>
+          </div>
+        </div>
+        <!-- Scroll Reading Progress Bar -->
+        <div class="w-full h-1 t-subtle">
+          <div id="readerScrollBar" class="h-full t-accent transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Reader Scrollable Body -->
+      <div id="readerBody" class="flex-1 overflow-y-auto px-4 sm:px-7 py-6 space-y-5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Reader Sticky Footer (Prev / Next Navigation) -->
+      <div class="t-surface border-t-2 t-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 safe-bottom">
+        <button id="btnPrevLesson" type="button" class="px-3.5 py-2 rounded-lg t-subtle border-2 t-border font-mono text-xs font-bold disabled:opacity-40 cursor-pointer">
+          ← Previous
+        </button>
+        <span id="readerStepCounter" class="font-mono text-xs font-bold t-muted">1 / 35</span>
+        <button id="btnNextLesson" type="button" class="px-3.5 py-2 rounded-lg t-accent border-2 t-border font-mono text-xs font-bold disabled:opacity-40 cursor-pointer">
+          Next Lesson →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GOOGLE SYNC SETUP / CONFIG MODAL ==================== -->
+  <div id="googleSetupModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
+    <div class="t-surface border-2 t-border rounded-xl t-shadow-lg max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="px-2 py-0.5 rounded t-accent font-mono text-[11px] font-bold uppercase">Google Drive AppData Sync</span>
+          <h3 class="font-display font-bold text-xl mt-2">Connect Your Google Account</h3>
+        </div>
+        <button id="btnCloseGoogleModal" type="button" class="w-8 h-8 rounded-lg t-subtle border-2 t-border font-mono text-xs font-bold cursor-pointer">✕</button>
+      </div>
+
+      <p class="text-sm t-muted leading-relaxed">
+        Your mastered lessons, quizzes, notes, and streaks are saved privately in your own Google Drive’s hidden <code class="font-mono text-xs t-subtle px-1 rounded">appDataFolder</code>—never shared with third-party servers.
+      </p>
+
+      <div class="t-page border-2 t-border rounded-xl p-4 space-y-2.5 text-xs">
+        <p class="font-mono font-bold uppercase t-accent-text">One-Time Google Cloud Setup (Free)</p>
+        <ol class="list-decimal list-inside space-y-1.5 t-muted leading-relaxed">
+          <li>Open <strong>Google Cloud Console → APIs &amp; Services → Library</strong> and enable <strong>Google Drive API</strong>.</li>
+          <li>Go to <strong>Credentials → Create Credentials → OAuth Client ID (Web application)</strong>.</li>
+          <li>Add this exact origin under <strong>Authorized JavaScript origins</strong>:</li>
+        </ol>
+        <div class="flex items-center gap-2">
+          <input id="currentOriginDisplay" type="text" readonly class="flex-1 px-2.5 py-1.5 rounded t-surface border t-border font-mono text-[11px]" />
+          <button id="btnCopyOrigin" type="button" class="px-2.5 py-1.5 rounded t-subtle border-2 t-border font-mono text-[11px] font-bold cursor-pointer">Copy</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label for="inputGoogleClientId" class="font-mono text-xs font-bold uppercase block">Paste OAuth 2.0 Web Client ID</label>
+        <input id="inputGoogleClientId" type="text" placeholder="1234567890-xxxxx.apps.googleusercontent.com" class="w-full px-3 py-2.5 rounded-lg t-page border-2 t-border font-mono text-xs focus:outline-none" />
+        <p class="text-[11px] t-muted">Tip: To enable 1-click sign-in for all visitors automatically, also paste this Client ID into <code class="font-mono">js/config.js</code>.</p>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2.5 pt-1">
+        <button id="btnCancelGoogleModal" type="button" class="px-4 py-2 rounded-lg t-subtle border-2 t-border font-mono text-xs font-bold cursor-pointer">Cancel</button>
+        <button id="btnSaveClientIdAndConnect" type="button" class="px-4 py-2 rounded-lg t-accent border-2 t-border t-shadow-sm font-mono text-xs font-bold cursor-pointer">Save &amp; Sign In with Google</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SAFE RESET CONFIRMATION MODAL ==================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
+    <div class="t-surface border-2 t-border rounded-xl t-shadow-lg max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="px-2 py-0.5 rounded border t-warning-tint font-mono text-[11px] font-bold uppercase">Confirm Reset</span>
+          <h3 class="font-display font-bold text-xl mt-2">Clear all saved progress?</h3>
+        </div>
+        <button id="btnCancelResetX" type="button" class="w-8 h-8 rounded-lg t-subtle border-2 t-border font-mono text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-sm t-muted leading-relaxed">
+        This clears all mastered lessons, completed project milestones, quiz results, checklists, bookmarks, notes, and focus timer sessions. Export a JSON backup first if needed.
+      </p>
+      <div class="flex justify-end gap-2.5 pt-1">
+        <button id="btnCancelReset" type="button" class="px-4 py-2 rounded-lg t-subtle border-2 t-border font-mono text-xs font-bold cursor-pointer">Cancel</button>
+        <button id="btnConfirmReset" type="button" class="px-4 py-2 rounded-lg t-accent border-2 t-border t-shadow-sm font-mono text-xs font-bold cursor-pointer">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-16 lg:bottom-6 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 no-print">
+    <div class="t-ink-panel border-2 t-border rounded-lg t-shadow px-4 py-2.5 flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-tangerine"></span>
+      <p id="toastText" class="font-mono text-xs font-semibold"></p>
+    </div>
+  </div>
+
+  <!-- ==================== PRISM.JS SYNTAX HIGHLIGHTING ==================== -->
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js" data-manual></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markup.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-css.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-jsx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-sql.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-docker.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js"></script>
+
+  <!-- ==================== APPLICATION SCRIPTS ==================== -->
+  <script src="./js/config.js"></script>
+  <script src="./js/curriculum.js"></script>
+  <script src="./js/google-sync.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
+
