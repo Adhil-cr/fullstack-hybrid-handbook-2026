@@ -5,7 +5,7 @@
    ========================================================================= */
 
 window.APP_CONFIG = {
-  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_ID: '616347234522-ukdnetdqk6er6vs4lruus2quatai2bi2.apps.googleusercontent.com',
   DRIVE_STATE_FILENAME: 'hybrid-handbook-state-v1.json'
 };
 
