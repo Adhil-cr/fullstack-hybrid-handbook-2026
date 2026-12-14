@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hybrid-handbook-2026-v3';
+const CACHE_NAME = 'hybrid-handbook-2026-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -41,7 +41,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin assets: stale-while-revalidate for fast offline-first UX
+  // Network-first for config.js and HTML so OAuth Client ID and deploys update immediately
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.endsWith('/js/config.js') || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Same-origin static assets: stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -59,4 +78,3 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
-

@@ -2113,6 +2113,484 @@ RETURNING "tasks_task"."id";`,
     }
   ];
 
+  const LESSON_ENRICHMENTS = {
+    'l-1': {
+      visual: '[Browser DOM Tree]\n<header> -> <nav>\n<main>   -> <form> -> <label for="id"> + <input name="title" required>\n                  -> <button type="submit"> (Enter key works natively)',
+      quiz2: {
+        question: 'Which HTML element gives keyboard Tab focus, Enter/Space activation, and screen-reader role out of the box?',
+        options: ['<button type="button">', '<div onclick="...">', '<span role="text">', '<p tabindex="0">'],
+        correctIndex: 0,
+        explanation: 'Native <button> elements ship with built-in keyboard handling and ARIA semantics that clickable <div> tags lack.'
+      }
+    },
+    'l-2': {
+      visual: '[1D Axis: Flexbox]  [Item]  [Item]  [Item]  (Navbar / Controls)\n[2D Grid: CSS Grid]  repeat(auto-fit, minmax(260px, 1fr)) -> 1 col mobile -> 3 cols desktop',
+      quiz2: {
+        question: 'Which CSS declaration ensures padding and border stay INSIDE an element’s declared width?',
+        options: ['box-sizing: border-box;', 'box-sizing: content-box;', 'overflow: hidden;', 'display: inline-flex;'],
+        correctIndex: 0,
+        explanation: 'border-box includes padding and border inside width/height so 100% width boxes never overflow horizontally.'
+      }
+    },
+    'l-3': {
+      visual: 'Raw API JSON Array\n  ├─ .filter(active)  -> smaller array\n  ├─ .map(shapeUI)    -> UI objects\n  └─ .reduce(sum, 0)  -> single total metric',
+      quiz2: {
+        question: 'Which array method returns a NEW array of the same length with each item transformed?',
+        options: ['.map()', '.forEach()', '.push()', '.splice()'],
+        correctIndex: 0,
+        explanation: '.map() returns a new transformed array without mutating the source; .forEach() returns undefined.'
+      }
+    },
+    'l-4': {
+      visual: 'Click on <button data-action="delete" data-id="7">\n   ▲ bubbles up to ONE listener on <ul id="taskList">\n   └─ e.target.closest("button[data-action]") reads dataset',
+      quiz2: {
+        question: 'Which DOM property safely renders untrusted user input without executing injected HTML/JS?',
+        options: ['element.textContent', 'element.innerHTML', 'element.outerHTML', 'document.write()'],
+        correctIndex: 0,
+        explanation: 'textContent treats everything as literal text, blocking <script> and onerror XSS attacks.'
+      }
+    },
+    'l-5': {
+      visual: 'await fetch(url)\n  ├─ Network Error       -> catch(err)\n  ├─ HTTP 404 / 500      -> res.ok === false (must throw manually!)\n  └─ HTTP 200 / 201      -> await res.json()\n  └─ finally { setLoading(false) }',
+      quiz2: {
+        question: 'Why should loading spinners always be turned off inside a finally { } block?',
+        options: [
+          'finally runs whether the fetch succeeds OR throws an error, preventing stuck spinners',
+          'finally runs before the fetch starts',
+          'try blocks cannot update UI state',
+          'finally automatically retries failed requests'
+        ],
+        correctIndex: 0,
+        explanation: 'Putting setLoading(false) in finally guarantees the UI recovers cleanly after both 200 OK and network/HTTP errors.'
+      }
+    },
+    'l-6': {
+      visual: 'Parent (<Dashboard>) ── props (data) ──▶ Child (<TaskCard>)\nParent (<Dashboard>) ◀── callback onToggle(id) ── Child',
+      quiz2: {
+        question: 'Why should list items in React use a stable unique ID as key={item.id} instead of array index?',
+        options: [
+          'Reordering or deleting items with index keys shifts component state onto the wrong item',
+          'React forbids numbers as keys',
+          'Array index keys disable CSS Tailwind classes',
+          'IDs automatically memoize the entire app'
+        ],
+        correctIndex: 0,
+        explanation: 'Index keys tie DOM/state identity to position rather than the underlying record, causing glitches on inserts/deletes.'
+      }
+    },
+    'l-7': {
+      visual: 'Old State: [A, B] (ref #1)\n  ✗ tasks.push(C)     -> same ref #1 -> React skips render\n  ✓ [...tasks, C]     -> new ref #2  -> React updates DOM',
+      quiz2: {
+        question: 'What is the cleanest immutable way to delete a task with id === 5 from tasks state?',
+        options: [
+          'setTasks(prev => prev.filter(t => t.id !== 5))',
+          'tasks.splice(5, 1); setTasks(tasks)',
+          'delete tasks[5]; setTasks(tasks)',
+          'setTasks(prev => prev.pop())'
+        ],
+        correctIndex: 0,
+        explanation: '.filter() returns a brand-new array excluding the deleted item without mutating previous state.'
+      }
+    },
+    'l-8': {
+      visual: 'Type "d" -> fetch #1 (signal A) -> Type "dj" -> cleanup aborts signal A -> fetch #2 (signal B) wins!',
+      quiz2: {
+        question: 'What happens when a useEffect omits its dependency array completely (no second argument)?',
+        options: [
+          'The effect runs after EVERY single render, risking an infinite fetch/setState loop',
+          'The effect runs only once on mount',
+          'React throws a syntax error',
+          'The cleanup function never runs'
+        ],
+        correctIndex: 0,
+        explanation: 'No dependency array means run on every render; pass [] for mount-only or [query] to sync with specific values.'
+      }
+    },
+    'l-9': {
+      visual: 'URL "/projects/42"\n  └─ <ProtectedRoute user={user}>\n       ├─ user exists -> renders <Outlet /> (<ProjectDetail />)\n       └─ user null   -> <Navigate to="/login" replace />',
+      quiz2: {
+        question: 'If your React app hides an Admin button using <ProtectedRoute>, is your backend still required to verify admin permissions?',
+        options: [
+          'Yes—anyone can call your API directly with curl/Postman bypassing React',
+          'No—React Router encrypts API endpoints',
+          'Only when using HTTP instead of HTTPS',
+          'Only if you use Vite instead of Next.js'
+        ],
+        correctIndex: 0,
+        explanation: 'Client-side route guards are strictly UX; authorization must always be enforced on the server.'
+      }
+    },
+    'l-10': {
+      visual: 'AuthContext (low-frequency: user, logout)\n  └─ Navbar / Dashboard / Settings read via useAuth()\nSearchInput (high-frequency keystrokes) -> local useState -> useDebounce(300ms)',
+      quiz2: {
+        question: 'Which rule MUST every React hook (useState, useEffect, useAuth) obey?',
+        options: [
+          'Call hooks only at the top level of React components/custom hooks—never inside loops or if blocks',
+          'Call hooks inside event handlers only',
+          'Always return JSX from custom hooks',
+          'Prefix hooks with get instead of use'
+        ],
+        correctIndex: 0,
+        explanation: 'React tracks hook state by call order across renders; conditional calls break hook alignment.'
+      }
+    },
+    'l-11': {
+      visual: 'Project Folder\n  ├─ .venv/            (isolated Python packages)\n  ├─ requirements.txt  (pip freeze snapshot)\n  └─ @wraps decorator  (timing / auth wrapper around typed functions)',
+      quiz2: {
+        question: 'Why do we add @wraps(fn) inside a Python decorator’s wrapper function?',
+        options: [
+          'It preserves the wrapped function’s __name__ and docstring for debugging and logs',
+          'It compiles Python to C automatically',
+          'It creates a virtual environment',
+          'It bypasses Python type hints'
+        ],
+        correctIndex: 0,
+        explanation: 'Without @functools.wraps(fn), fn.__name__ becomes "wrapper", breaking logs, DRF view names, and docs.'
+      }
+    },
+    'l-12': {
+      visual: 'HTTP Request -> Middleware -> config/urls.py -> app/urls.py -> View -> Model -> JsonResponse',
+      quiz2: {
+        question: 'In a clean Django architecture, where should reusable business logic live rather than bloating views.py?',
+        options: [
+          'In models or dedicated service helper functions',
+          'Inside HTML templates',
+          'Inside urls.py path strings',
+          'Inside settings.py'
+        ],
+        correctIndex: 0,
+        explanation: 'Keeping views thin (parse request -> call model/service -> return response) makes logic testable and reusable.'
+      }
+    },
+    'l-13': {
+      visual: 'users.User (AbstractUser)\n   └── 1:N ──▶ Project (owner FK)\n                  └── 1:N ──▶ Task (project FK, status [indexed])',
+      quiz2: {
+        question: 'What does setting related_name="tasks" on Task.project = ForeignKey(Project, ...) enable?',
+        options: [
+          'Clean reverse queries like project.tasks.all() instead of project.task_set.all()',
+          'Automatic PostgreSQL password encryption',
+          'Skipping makemigrations',
+          'Deleting Task records without cascading'
+        ],
+        correctIndex: 0,
+        explanation: 'related_name gives the parent model a readable attribute name for accessing its child QuerySet.'
+      }
+    },
+    'l-14': {
+      visual: 'Unoptimized loop: 1 query (tasks) + N queries (task.project) = 101 queries\nselect_related("project"): 1 SQL INNER JOIN = 1 query!',
+      quiz2: {
+        question: 'When should you prefer queryset.count() over len(queryset)?',
+        options: [
+          'When you only need the number of rows—count() runs SQL COUNT(*) without loading objects into RAM',
+          'When you want to load all rows into Python memory first',
+          'count() only works on SQLite',
+          'len() runs faster on 1 million rows'
+        ],
+        correctIndex: 0,
+        explanation: 'len(qs) evaluates the entire QuerySet and instantiates every Python model object; qs.count() asks the DB for a single integer.'
+      }
+    },
+    'l-15': {
+      visual: 'Request -> [TimingMiddleware] -> [Session] -> [Auth] -> View -> Response (+ X-Duration-Ms)',
+      quiz2: {
+        question: 'What happens to database records created during a Django TestCase method?',
+        options: [
+          'They run in an isolated test database and roll back cleanly after each test',
+          'They are permanently saved to your production Supabase database',
+          'They require Docker to run',
+          'They skip model field validation'
+        ],
+        correctIndex: 0,
+        explanation: 'Django’s TestCase wraps each test in a transaction against a temporary test DB so tests stay fast and isolated.'
+      }
+    },
+    'l-16': {
+      visual: 'GET /api/tasks/ -> 200 OK   | POST /api/tasks/ -> 201 Created\nPATCH /api/tasks/5/ -> 200   | DELETE /api/tasks/5/ -> 204 No Content',
+      quiz2: {
+        question: 'Which HTTP status code should a REST API return when a client omits or sends an expired JWT token?',
+        options: ['401 Unauthorized', '200 OK', '404 Not Found', '502 Bad Gateway'],
+        correctIndex: 0,
+        explanation: '401 signals missing or invalid authentication credentials so the client knows to refresh or redirect to login.'
+      }
+    },
+    'l-17': {
+      visual: 'Incoming JSON ─▶ TaskSerializer(data=req.data)\n  ├─ is_valid() == False ─▶ 400 Bad Request + field errors\n  └─ is_valid() == True  ─▶ clean validated_data ─▶ DB',
+      quiz2: {
+        question: 'Why is specifying explicit fields = [...] on a DRF ModelSerializer safer than fields = "__all__"?',
+        options: [
+          'It prevents accidentally leaking sensitive columns (like password hashes or internal flags) if the model grows',
+          '__all__ disables JSON serialization',
+          'Explicit fields bypass database migrations',
+          '__all__ only works on GET requests'
+        ],
+        correctIndex: 0,
+        explanation: 'Explicit field allowlisting ensures newly added model fields are never exposed over the API by mistake.'
+      }
+    },
+    'l-18': {
+      visual: 'TaskViewSet\n  ├─ List (GET /tasks/)     ──▶ get_queryset().filter(project__owner=request.user)\n  └─ Detail (PATCH /tasks/9/) ─▶ get_queryset() + IsOwnerOrReadOnly check',
+      quiz2: {
+        question: 'Where should you assign the authenticated owner when creating a record in a DRF ViewSet?',
+        options: [
+          'Inside perform_create(self, serializer): serializer.save(owner=self.request.user)',
+          'Trust whatever user_id the client sends in JSON',
+          'Inside React localStorage only',
+          'Inside settings.CORS_ALLOWED_ORIGINS'
+        ],
+        correctIndex: 0,
+        explanation: 'Injecting owner server-side from self.request.user stops clients from forging records under another user’s ID.'
+      }
+    },
+    'l-19': {
+      visual: 'Login -> Access (15m) + Refresh (7d)\nAPI Call -> 401 Expired -> POST /api/token/refresh/ -> New Access -> Retry API Call',
+      quiz2: {
+        question: 'Why do JWT setups use a short-lived Access token (15m) paired with a Refresh token (7d)?',
+        options: [
+          'Short access tokens limit damage if leaked, while refresh tokens keep users logged in smoothly',
+          'Access tokens cannot be sent over HTTPS',
+          'Refresh tokens are stored in CSS',
+          'JWT signatures expire only on page refresh'
+        ],
+        correctIndex: 0,
+        explanation: 'Because stateless access tokens cannot easily be revoked before exp, keeping them short-lived limits exposure.'
+      }
+    },
+    'l-20': {
+      visual: 'Browser (:5173) ──OPTIONS preflight──▶ Django CorsMiddleware (top of MIDDLEWARE)\n  └─ Checks exact origin match (no trailing "/") -> returns Access-Control-Allow-Origin',
+      quiz2: {
+        question: 'Why should REST list endpoints enable pagination (e.g., PAGE_SIZE: 20) early?',
+        options: [
+          'Unbounded list queries can dump tens of thousands of rows, spiking DB memory and mobile load times',
+          'PostgreSQL refuses to return more than 20 rows without it',
+          'React cannot map over arrays larger than 20',
+          'Pagination replaces JWT authentication'
+        ],
+        correctIndex: 0,
+        explanation: 'Pagination keeps response payloads small, predictable, and fast as database tables grow.'
+      }
+    },
+    'l-21': {
+      visual: 'with transaction.atomic():\n  SELECT ... FOR UPDATE (locks row)\n  check seats_left >= 1\n  UPDATE seats_left = F("seats_left") - 1\n  INSERT Booking  ──▶ Both commit or BOTH roll back!',
+      quiz2: {
+        question: 'What happens if you catch and swallow an Exception inside a "with transaction.atomic():" block without re-raising?',
+        options: [
+          'Django thinks the block succeeded and commits partial changes instead of rolling back',
+          'PostgreSQL deletes the entire table',
+          'transaction.atomic() automatically retries 5 times',
+          'Nothing—Django always rolls back when any exception occurs even if caught'
+        ],
+        correctIndex: 0,
+        explanation: 'transaction.atomic() rolls back only when an unhandled exception exits the with-block.'
+      }
+    },
+    'l-22': {
+      visual: 'CTE (WITH user_spend AS (...)) -> LEFT JOIN orders ON paid -> GROUP BY user -> COALESCE(SUM, 0)',
+      quiz2: {
+        question: 'In SQL, what is the difference between WHERE and HAVING?',
+        options: [
+          'WHERE filters individual rows BEFORE grouping; HAVING filters grouped aggregates AFTER GROUP BY',
+          'HAVING runs before FROM',
+          'WHERE can filter SUM() and COUNT() directly',
+          'They are identical aliases'
+        ],
+        correctIndex: 0,
+        explanation: 'Use WHERE to narrow raw table rows first, and HAVING to filter aggregated buckets like HAVING SUM(amount) > 100.'
+      }
+    },
+    'l-23': {
+      visual: 'No Index: Seq Scan (reads 500,000 rows -> 1200ms)\nComposite B-Tree (user_id, status): Index Scan (reads ~12 rows -> 4ms)',
+      quiz2: {
+        question: 'Why shouldn’t you blindly create an index on every single column of a table?',
+        options: [
+          'Every INSERT, UPDATE, and DELETE must also update all indexes, slowing writes and using extra disk/RAM',
+          'PostgreSQL allows max 1 index per database',
+          'Indexes make SELECT queries slower',
+          'Indexes delete duplicate rows'
+        ],
+        correctIndex: 0,
+        explanation: 'Indexes accelerate reads at the cost of write overhead and storage—index columns used in real WHERE/JOIN/ORDER BY paths.'
+      }
+    },
+    'l-24': {
+      visual: 'Browser (anon key + user JWT) ─▶ Supabase Postgres\n  └─ RLS Policy evaluates: auth.uid() = user_id ─▶ returns ONLY user’s rows',
+      quiz2: {
+        question: 'What happens if you create a public table in Supabase and forget to enable Row Level Security (RLS)?',
+        options: [
+          'Anyone with your public project URL and anon key can read or modify every row in that table',
+          'Supabase blocks all queries including authenticated users',
+          'Postgres automatically enables RLS on deploy',
+          'Only SELECT works; INSERT fails'
+        ],
+        correctIndex: 0,
+        explanation: 'PostgREST exposes tables in the public schema via the anon key—always enable RLS and define explicit policies.'
+      }
+    },
+    'l-25': {
+      visual: 'Cache-Aside:\n  1. cache.get(key) -> HIT? Return in ~1ms!\n  2. MISS -> Query Postgres -> cache.set(key, data, timeout=300)',
+      quiz2: {
+        question: 'Which database is generally the best default for structured relational business data like users, orders, and invoices?',
+        options: [
+          'PostgreSQL (relational SQL)',
+          'Redis (ephemeral in-memory key-value)',
+          'Browser localStorage',
+          'Plain CSV files'
+        ],
+        correctIndex: 0,
+        explanation: 'Use PostgreSQL for durable relational integrity and transactions; layer Redis on top for caching, rate limits, and queues.'
+      }
+    },
+    'l-26': {
+      visual: 'main ──(branch)──▶ feat/task-filtering ──(PR + CI green)──▶ merge back to main',
+      quiz2: {
+        question: 'Which files should ALWAYS be listed in .gitignore before your first commit?',
+        options: [
+          '.env, .venv/, __pycache__/, node_modules/, db.sqlite3',
+          'README.md and manage.py',
+          'requirements.txt and Dockerfile',
+          'src/App.jsx and urls.py'
+        ],
+        correctIndex: 0,
+        explanation: 'Secrets, virtualenvs, dependency caches, and local dev databases pollute Git history and leak credentials.'
+      }
+    },
+    'l-27': {
+      visual: 'Same Codebase\n  ├─ Local Dev: DEBUG=True, SQLite default, localhost CORS\n  └─ Prod Env:  DEBUG=False, DATABASE_URL=Supabase, HTTPS CSRF_TRUSTED_ORIGINS',
+      quiz2: {
+        question: 'When deploying Django behind HTTPS (like Render), what missing setting often breaks Admin/POST form login with 403 CSRF verification failed?',
+        options: [
+          'CSRF_TRUSTED_ORIGINS missing the "https://..." origin',
+          'Using Python 3.12 instead of 3.10',
+          'Missing README.md',
+          'Setting DEBUG=False'
+        ],
+        correctIndex: 0,
+        explanation: 'Django 4+ requires full scheme + host entries (https://your-app.onrender.com) in CSRF_TRUSTED_ORIGINS.'
+      }
+    },
+    'l-28': {
+      visual: 'Internet -> Gunicorn (multi-worker WSGI)\n              ├─ Dynamic API -> Django Views\n              └─ /static/*   -> WhiteNoise (compressed)\n              └─ User Media  -> S3 / Supabase Storage',
+      quiz2: {
+        question: 'Why must you NOT use Django’s "python manage.py runserver" in production?',
+        options: [
+          'It is a single-threaded dev server without production hardening or concurrency',
+          'runserver does not support PostgreSQL',
+          'runserver deletes static files',
+          'runserver only works on macOS'
+        ],
+        correctIndex: 0,
+        explanation: 'Use a production WSGI/ASGI server like Gunicorn behind the platform proxy for concurrent workers and stability.'
+      }
+    },
+    'l-29': {
+      visual: 'Dockerfile Layer Cache:\n  1. FROM python:3.12-slim\n  2. COPY requirements.txt . -> RUN pip install (cached!)\n  3. COPY . .               -> CMD gunicorn',
+      quiz2: {
+        question: 'Why should PostgreSQL inside docker-compose.yml mount a named volume (e.g. pgdata:/var/lib/postgresql/data)?',
+        options: [
+          'So database data survives container restarts and recreations',
+          'To expose Postgres publicly without a password',
+          'To skip running Django migrations',
+          'To make Docker images smaller'
+        ],
+        correctIndex: 0,
+        explanation: 'Container writable layers vanish when a container is removed; named volumes persist DB files safely on the host.'
+      }
+    },
+    'l-30': {
+      visual: 'git push -> GitHub Actions CI (python manage.py test)\n              ├─ Red X  -> fix before merge\n              └─ Green ✓ -> Render / Vercel auto-deploy -> verify live on phone',
+      quiz2: {
+        question: 'What is the primary purpose of running tests in GitHub Actions CI on every pull request?',
+        options: [
+          'Catch regressions automatically before broken code reaches main or production',
+          'Replace Docker Compose locally',
+          'Store production SECRET_KEY publicly in git',
+          'Disable CORS checks'
+        ],
+        correctIndex: 0,
+        explanation: 'Automated CI ensures every commit passes migrations and tests in a clean environment.'
+      }
+    },
+    'l-31': {
+      visual: 'O(1) Hash lookup (set/dict)  ◀  O(log N) Binary Search  ◀  O(N) Scan  ◀  O(N²)',
+      quiz2: {
+        question: 'Why is collections.deque.popleft() preferred over list.pop(0) for a queue in Python?',
+        options: [
+          'deque.popleft() is O(1), whereas list.pop(0) shifts all elements in O(N)',
+          'list.pop(0) removes the last item',
+          'deque only stores integers',
+          'list.pop(0) is not built into Python 3'
+        ],
+        correctIndex: 0,
+        explanation: 'Popping from index 0 of a dynamic array forces every remaining element to shift left, turning O(N) loops into O(N²).'
+      }
+    },
+    'l-32': {
+      visual: 'Window [left ... right]\n  right advances ─▶ adds ch to set\n  duplicate found? ─▶ shrink left until valid ─▶ update max(best, right - left + 1)',
+      quiz2: {
+        question: 'In Two Sum, what do we store in the seen dict as we iterate once through nums?',
+        options: [
+          'seen[number] = index, so we can check if (target - num) already appeared in O(1)',
+          'seen[index] = target',
+          'A sorted copy of the entire array at each index',
+          'Only even numbers'
+        ],
+        correctIndex: 0,
+        explanation: 'Mapping value -> index lets each iteration check the complement (target - n) in constant time.'
+      }
+    },
+    'l-33': {
+      visual: 'Two Pointers: [l -> ... <- r] converge in O(N) time, O(1) space\nStack (LIFO): push "(" -> pop on ")" -> check empty at end',
+      quiz2: {
+        question: 'In Container With Most Water using Two Pointers (l, r), which pointer should you move inward each step?',
+        options: [
+          'Move the pointer pointing to the SHORTER line, because only a taller line can increase area as width shrinks',
+          'Always move the left pointer',
+          'Move the taller line inward',
+          'Move both pointers every iteration'
+        ],
+        correctIndex: 0,
+        explanation: 'Area is bounded by min(height[l], height[r]) * width; moving the taller side can never increase the bottleneck height.'
+      }
+    },
+    'l-34': {
+      visual: 'DFS (Recursion / Stack): goes deep down one branch (base case: if not node)\nBFS (deque): level-by-level wave (for _ in range(len(q)):)',
+      quiz2: {
+        question: 'When traversing a graph or 2D grid with DFS/BFS, what stops your code from looping forever on cycles?',
+        options: [
+          'Tracking visited nodes/cells in a visited set before or upon visiting',
+          'Using a list instead of a tuple',
+          'Increasing recursion limit to 1,000,000',
+          'Sorting the adjacency list'
+        ],
+        correctIndex: 0,
+        explanation: 'Graphs can have cycles and 4-directional grids revisit neighbors unless marked in a visited set.'
+      }
+    },
+    'l-35': {
+      visual: '5-Point Project Defense:\n1. Problem -> 2. Architecture Diagram -> 3. DB Schema -> 4. Hardest Bug -> 5. Scaling Trade-offs',
+      quiz2: {
+        question: 'How does bottom-up iterative DP (a, b = b, a + b) improve on top-down @lru_cache for Climbing Stairs?',
+        options: [
+          'It reduces space complexity from O(N) memo table + call stack down to O(1) space',
+          'It changes time complexity from O(N) to O(1)',
+          'It avoids using integers',
+          'It only works for n <= 5'
+        ],
+        correctIndex: 0,
+        explanation: 'When each state depends only on the previous two states, keeping just two variables eliminates the O(N) cache array.'
+      }
+    }
+  };
+
+  LESSONS.forEach((lesson) => {
+    const extra = LESSON_ENRICHMENTS[lesson.id];
+    if (extra) {
+      lesson.visual = extra.visual;
+      lesson.quizzes = [lesson.quiz, extra.quiz2];
+    } else if (lesson.quiz) {
+      lesson.quizzes = [lesson.quiz];
+    }
+  });
+
   return { TOPIC_TAGS, PHASES, LESSONS, FLOW_STAGES, FLOW_SCENARIOS };
 })();
 

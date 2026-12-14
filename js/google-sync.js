@@ -1,7 +1,7 @@
 /* =========================================================================
    Google Identity Services (GIS) + Google Drive appDataFolder Cloud Sync
-   Saves user progress, quiz results, bookmarks, notes, and streaks directly
-   inside the signed-in user's hidden Google Drive App Data folder.
+   Saves mastered lessons, 66-day habit log, tomorrow breadcrumb note,
+   quiz passes, bookmarks, notes, and theme privately to Google Drive.
    ========================================================================= */
 
 window.GoogleCloudSync = (function () {
@@ -93,22 +93,45 @@ window.GoogleCloudSync = (function () {
     return () => listeners.delete(cb);
   }
 
-  function ensureGisReady() {
+  function isGisReady() {
     return Boolean(window.google && window.google.accounts && window.google.accounts.oauth2);
+  }
+
+  function loadGisScript() {
+    if (isGisReady()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      let existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+      if (!existing) {
+        existing = document.createElement('script');
+        existing.src = 'https://accounts.google.com/gsi/client';
+        existing.async = true;
+        existing.defer = true;
+        document.head.appendChild(existing);
+      }
+
+      const started = Date.now();
+      const poll = setInterval(() => {
+        if (isGisReady()) {
+          clearInterval(poll);
+          resolve();
+        } else if (Date.now() - started > 7000) {
+          clearInterval(poll);
+          reject(new Error('GIS_NOT_LOADED'));
+        }
+      }, 100);
+    });
   }
 
   function initClientIfNeeded(onTokenReceived, onError) {
     const clientId = getClientId();
-    if (!clientId) {
-      throw new Error('NO_CLIENT_ID');
-    }
-    if (!ensureGisReady()) {
-      throw new Error('GIS_NOT_LOADED');
-    }
+    if (!clientId) throw new Error('NO_CLIENT_ID');
+    if (!isGisReady()) throw new Error('GIS_NOT_LOADED');
+
     if (!tokenClient || initializedClientId !== clientId) {
       tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: SCOPES,
+        ux_mode: 'popup',
         callback: (resp) => {
           if (resp && resp.access_token) {
             accessToken = resp.access_token;
@@ -116,11 +139,16 @@ window.GoogleCloudSync = (function () {
             tokenExpiresAt = Date.now() + ttl * 1000;
             onTokenReceived(resp);
           } else {
-            onError(new Error((resp && resp.error) || 'Authorization failed'));
+            onError(new Error((resp && (resp.error_description || resp.error)) || 'Authorization failed'));
           }
         },
         error_callback: (err) => {
-          onError(new Error((err && err.message) || (err && err.type) || 'Google popup closed'));
+          const code = (err && (err.type || err.message)) || 'Google popup closed';
+          if (code === 'popup_failed_to_open') {
+            onError(new Error('Browser blocked the Google sign-in popup. Allow popups and try again.'));
+          } else {
+            onError(new Error(code));
+          }
         }
       });
       initializedClientId = clientId;
@@ -226,6 +254,18 @@ window.GoogleCloudSync = (function () {
     return out;
   }
 
+  function mergeHabitLog(localLog = {}, remoteLog = {}) {
+    const merged = { ...localLog };
+    Object.keys(remoteLog).forEach((dateKey) => {
+      const rVal = remoteLog[dateKey];
+      const lVal = merged[dateKey];
+      if (!lVal || rVal === 'full') {
+        merged[dateKey] = rVal;
+      }
+    });
+    return merged;
+  }
+
   function mergeStates(localState, remoteState) {
     if (!remoteState || typeof remoteState !== 'object') return localState;
 
@@ -250,6 +290,10 @@ window.GoogleCloudSync = (function () {
     const remoteUpdated = Number(remoteState.updatedAt) || 0;
     const preferRemotePrefs = remoteUpdated > localUpdated;
 
+    const localNoteTs = Number(localState.tomorrowNoteUpdatedAt) || 0;
+    const remoteNoteTimestamp = Number(remoteState.tomorrowNoteUpdatedAt) || 0;
+    const useRemoteTomorrow = remoteNoteTimestamp > localNoteTs;
+
     return {
       mastered: mergeMapUnion(localState.mastered, remoteState.mastered),
       milestones: mergeMapUnion(localState.milestones, remoteState.milestones),
@@ -258,6 +302,12 @@ window.GoogleCloudSync = (function () {
       quizPassed: mergeMapUnion(localState.quizPassed, remoteState.quizPassed),
       notes: mergedNotes,
       noteUpdatedAt: mergedNoteTs,
+      habitLog: mergeHabitLog(localState.habitLog, remoteState.habitLog),
+      habitStartDate: localState.habitStartDate && remoteState.habitStartDate
+        ? (localState.habitStartDate < remoteState.habitStartDate ? localState.habitStartDate : remoteState.habitStartDate)
+        : (localState.habitStartDate || remoteState.habitStartDate),
+      tomorrowNote: useRemoteTomorrow ? (remoteState.tomorrowNote || '') : (localState.tomorrowNote || ''),
+      tomorrowNoteUpdatedAt: Math.max(localNoteTs, remoteNoteTimestamp),
       activeDates: Array.from(dateSet).sort(),
       timerSessions: Math.max(Number(localState.timerSessions) || 0, Number(remoteState.timerSessions) || 0),
       beepEnabled: preferRemotePrefs ? remoteState.beepEnabled !== false : localState.beepEnabled !== false,
@@ -267,7 +317,10 @@ window.GoogleCloudSync = (function () {
     };
   }
 
-  function signIn({ prompt = 'consent', localState, onSynced }) {
+  async function signIn({ prompt = 'consent', localState, onSynced }) {
+    if (!getClientId()) throw new Error('NO_CLIENT_ID');
+    await loadGisScript();
+
     return new Promise((resolve, reject) => {
       try {
         initClientIfNeeded(
@@ -342,11 +395,7 @@ window.GoogleCloudSync = (function () {
       notify();
       return localState;
     } catch (err) {
-      if (err && err.message === 'TOKEN_EXPIRED') {
-        syncStatus = 'reconnect';
-      } else {
-        syncStatus = 'error';
-      }
+      syncStatus = err && err.message === 'TOKEN_EXPIRED' ? 'reconnect' : 'error';
       notify();
       return null;
     }
@@ -369,7 +418,7 @@ window.GoogleCloudSync = (function () {
     syncStatus = 'idle';
     lastSyncedAt = null;
     saveProfile(null);
-    if (tokenToRevoke && window.google && window.google.accounts && window.google.accounts.oauth2) {
+    if (tokenToRevoke && isGisReady()) {
       try {
         window.google.accounts.oauth2.revoke(tokenToRevoke, () => {});
       } catch {
@@ -390,4 +439,3 @@ window.GoogleCloudSync = (function () {
     scheduleSync
   };
 })();
-
