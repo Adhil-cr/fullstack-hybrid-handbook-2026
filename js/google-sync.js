@@ -266,6 +266,26 @@ window.GoogleCloudSync = (function () {
     return merged;
   }
 
+  function mergeCustomTopics(localArr = [], remoteArr = []) {
+    const byId = new Map();
+    [...(Array.isArray(localArr) ? localArr : []), ...(Array.isArray(remoteArr) ? remoteArr : [])].forEach((item) => {
+      if (item && item.id) byId.set(item.id, item);
+    });
+    return Array.from(byId.values());
+  }
+
+  function mergeSessionHistory(localArr = [], remoteArr = []) {
+    const seen = new Map();
+    [...(Array.isArray(localArr) ? localArr : []), ...(Array.isArray(remoteArr) ? remoteArr : [])].forEach((s) => {
+      if (!s) return;
+      const key = s.id || `${s.date}:${s.type}:${s.topicTitle || ''}`;
+      seen.set(key, s);
+    });
+    return Array.from(seen.values())
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))
+      .slice(0, 30);
+  }
+
   function mergeStates(localState, remoteState) {
     if (!remoteState || typeof remoteState !== 'object') return localState;
 
@@ -294,12 +314,20 @@ window.GoogleCloudSync = (function () {
     const remoteNoteTimestamp = Number(remoteState.tomorrowNoteUpdatedAt) || 0;
     const useRemoteTomorrow = remoteNoteTimestamp > localNoteTs;
 
+    const mergedLinks = preferRemotePrefs
+      ? { ...(localState.topicLinks || {}), ...(remoteState.topicLinks || {}) }
+      : { ...(remoteState.topicLinks || {}), ...(localState.topicLinks || {}) };
+
     return {
       mastered: mergeMapUnion(localState.mastered, remoteState.mastered),
       milestones: mergeMapUnion(localState.milestones, remoteState.milestones),
       bookmarks: mergeMapUnion(localState.bookmarks, remoteState.bookmarks),
       stepChecks: mergeMapUnion(localState.stepChecks, remoteState.stepChecks),
       quizPassed: mergeMapUnion(localState.quizPassed, remoteState.quizPassed),
+      hiddenTopics: mergeMapUnion(localState.hiddenTopics, remoteState.hiddenTopics),
+      customTopics: mergeCustomTopics(localState.customTopics, remoteState.customTopics),
+      topicLinks: mergedLinks,
+      sessionHistory: mergeSessionHistory(localState.sessionHistory, remoteState.sessionHistory),
       notes: mergedNotes,
       noteUpdatedAt: mergedNoteTs,
       habitLog: mergeHabitLog(localState.habitLog, remoteState.habitLog),
@@ -307,6 +335,7 @@ window.GoogleCloudSync = (function () {
         ? (localState.habitStartDate < remoteState.habitStartDate ? localState.habitStartDate : remoteState.habitStartDate)
         : (localState.habitStartDate || remoteState.habitStartDate),
       tomorrowNote: useRemoteTomorrow ? (remoteState.tomorrowNote || '') : (localState.tomorrowNote || ''),
+      tomorrowUrl: useRemoteTomorrow ? (remoteState.tomorrowUrl || '') : (localState.tomorrowUrl || ''),
       tomorrowNoteUpdatedAt: Math.max(localNoteTs, remoteNoteTimestamp),
       activeDates: Array.from(dateSet).sort(),
       timerSessions: Math.max(Number(localState.timerSessions) || 0, Number(remoteState.timerSessions) || 0),

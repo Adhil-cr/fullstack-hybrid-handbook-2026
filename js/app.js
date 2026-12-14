@@ -1,19 +1,19 @@
 /* =========================================================================
-   Full-Stack Hybrid Engineering Handbook (2026)
-   Focused Daily Habit Engine + Chunked Lesson Reader + Google Drive Sync
+   Full-Stack Consistency & Study Tracker (2026)
+   Today Mission + Simple Checklist + 66-Day Never-Miss-Twice + Google Sync
    ========================================================================= */
 
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'hybrid_handbook_2026_v4';
-  const LEGACY_KEYS = ['hybrid_handbook_2026_v3', 'hybrid_handbook_2026_v2'];
+  const STORAGE_KEY = 'hybrid_handbook_2026_v5';
+  const LEGACY_KEYS = ['hybrid_handbook_2026_v4', 'hybrid_handbook_2026_v3', 'hybrid_handbook_2026_v2'];
 
-  const { TOPIC_TAGS, PHASES, LESSONS, FLOW_STAGES, FLOW_SCENARIOS } = window.HANDBOOK_DATA;
+  const { PHASES, TOPICS } = window.HANDBOOK_DATA;
   const GoogleSync = window.GoogleCloudSync;
 
   /* =======================================================================
-     1. DATE & HABIT ENGINE HELPERS ("NEVER MISS TWICE")
+     1. DATE & "NEVER MISS TWICE" HABIT ENGINE
      ======================================================================= */
   function toDateKey(dateObj) {
     const y = dateObj.getFullYear();
@@ -37,19 +37,11 @@
     return toDateKey(new Date());
   }
 
-  /**
-   * Computes Never-Miss-Twice streak & Grace Shield status.
-   * Rule:
-   * - 1 missed day activates a Grace Shield without resetting the streak.
-   * - Only 2 consecutive missed days reset the streak to 0.
-   * - Days before habitStartDate are never penalized.
-   */
   function computeHabitStats(habitLog, startDateKey, todayKey) {
     const log = habitLog || {};
     const start = startDateKey || todayKey;
     const todayDone = Boolean(log[todayKey]);
 
-    // Walk backward to compute current active streak
     let currentStreak = 0;
     let consecutiveMisses = 0;
     let graceActiveToday = false;
@@ -57,13 +49,11 @@
 
     let cursor = todayKey;
     if (!todayDone) {
-      // Today is still in progress: check yesterday first
       const yesterday = addDays(todayKey, -1);
       if (yesterday >= start) {
         if (log[yesterday]) {
           cursor = yesterday;
         } else {
-          // Yesterday was missed; check day before yesterday (Never Miss Twice!)
           const twoDaysAgo = addDays(todayKey, -2);
           if (twoDaysAgo >= start && log[twoDaysAgo]) {
             graceActiveToday = true;
@@ -71,7 +61,6 @@
             consecutiveMisses = 1;
             cursor = twoDaysAgo;
           } else {
-            // 2 consecutive missed days (or start day was yesterday and missed)
             cursor = null;
           }
         }
@@ -89,7 +78,6 @@
         if (consecutiveMisses === 1) {
           graceShieldsInStreak += 1;
         } else {
-          // 2 consecutive misses break the chain; subtract the unbridged trailing shield count
           graceShieldsInStreak = Math.max(0, graceShieldsInStreak - 1);
           break;
         }
@@ -97,7 +85,6 @@
       cursor = addDays(cursor, -1);
     }
 
-    // Compute best streak across the 66-day window + all logged dates
     let bestStreak = 0;
     let run = 0;
     let runMisses = 0;
@@ -110,9 +97,7 @@
         if (run > bestStreak) bestStreak = run;
       } else {
         runMisses += 1;
-        if (runMisses >= 2) {
-          run = 0;
-        }
+        if (runMisses >= 2) run = 0;
       }
       scan = addDays(scan, 1);
     }
@@ -135,7 +120,7 @@
   }
 
   /* =======================================================================
-     2. STATE MANAGEMENT & LOCALSTORAGE
+     2. STATE MANAGEMENT
      ======================================================================= */
   function getPreferredTheme() {
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -149,14 +134,14 @@
     return {
       mastered: {},
       milestones: {},
-      bookmarks: {},
-      stepChecks: {},
-      quizPassed: {},
-      notes: {},
-      noteUpdatedAt: {},
-      habitLog: {},              // { "YYYY-MM-DD": "full" | "sprint" }
+      customTopics: [],         // [{ id, phaseId, title, source, url }]
+      topicLinks: {},           // { topicId: "https://..." }
+      hiddenTopics: {},         // { topicId: true }
+      sessionHistory: [],       // [{ id, date, type, topicTitle, note, ts }]
+      habitLog: {},             // { "YYYY-MM-DD": "full" | "sprint" }
       habitStartDate: today,
       tomorrowNote: '',
+      tomorrowUrl: '',
       tomorrowNoteUpdatedAt: 0,
       activeDates: [],
       timerSessions: 0,
@@ -170,27 +155,25 @@
   function normalizeState(parsed) {
     const def = getDefaultState();
     const habitLog = parsed.habitLog && typeof parsed.habitLog === 'object' ? { ...parsed.habitLog } : {};
-    // Migrate legacy activeDates into sprint entries if habitLog was empty
     if (Object.keys(habitLog).length === 0 && Array.isArray(parsed.activeDates)) {
       parsed.activeDates.forEach((d) => {
         if (typeof d === 'string') habitLog[d] = 'sprint';
       });
     }
-
     const allDates = Object.keys(habitLog).sort();
     const inferredStart = allDates.length ? allDates[0] : def.habitStartDate;
 
     return {
       mastered: parsed.mastered || {},
       milestones: parsed.milestones || {},
-      bookmarks: parsed.bookmarks || {},
-      stepChecks: parsed.stepChecks || {},
-      quizPassed: parsed.quizPassed || {},
-      notes: parsed.notes || {},
-      noteUpdatedAt: parsed.noteUpdatedAt || {},
+      customTopics: Array.isArray(parsed.customTopics) ? parsed.customTopics : [],
+      topicLinks: parsed.topicLinks && typeof parsed.topicLinks === 'object' ? parsed.topicLinks : {},
+      hiddenTopics: parsed.hiddenTopics || {},
+      sessionHistory: Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [],
       habitLog,
       habitStartDate: parsed.habitStartDate || inferredStart,
       tomorrowNote: typeof parsed.tomorrowNote === 'string' ? parsed.tomorrowNote : '',
+      tomorrowUrl: typeof parsed.tomorrowUrl === 'string' ? parsed.tomorrowUrl : '',
       tomorrowNoteUpdatedAt: Number(parsed.tomorrowNoteUpdatedAt) || 0,
       activeDates: Array.isArray(parsed.activeDates) ? parsed.activeDates : allDates,
       timerSessions: Number(parsed.timerSessions) || 0,
@@ -221,17 +204,8 @@
   let state = loadState();
   let currentView = 'today';
   let searchQuery = '';
-  let statusFilter = 'all';
-  let activeTag = 'all';
-  let activeFlowIndex = 0;
-  let activeScenarioId = 'happy';
-
-  // Lesson Reader State
-  let activeLessonId = null;
-  let readerMode = 'full';       // 'full' | 'tired' | 'launchpad'
-  let readerStep = 0;            // 0..3 in full mode
-  let focusMode = false;
-  const quizAnswers = {};        // { "l-1:0": selectedIdx }
+  let trackerFilter = 'all';
+  let editingTopicId = null;
 
   function saveState({ skipCloud = false } = {}) {
     state.updatedAt = Date.now();
@@ -250,12 +224,55 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     applyTheme(state.theme);
     renderAll();
-    if (activeLessonId) renderReaderContent();
   }
 
   /* =======================================================================
-     3. THEME & UTILITIES
+     3. UTILITIES
      ======================================================================= */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeUrl(raw) {
+    if (!raw || typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return '';
+  }
+
+  function highlightText(text, q) {
+    const safe = escapeHtml(text);
+    if (!q || !q.trim()) return safe;
+    const escaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark class="search-hit">$1</mark>');
+  }
+
+  function getAllTopics() {
+    const starter = TOPICS.filter((t) => !state.hiddenTopics[t.id]).map((t) => ({
+      ...t,
+      isCustom: false,
+      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : t.url
+    }));
+    const custom = (state.customTopics || []).map((t) => ({
+      ...t,
+      isCustom: true,
+      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : (t.url || '')
+    }));
+    return [...starter, ...custom];
+  }
+
+  function getActiveTopic() {
+    const all = getAllTopics();
+    const pinned = all.find((t) => t.id === state.lastLessonId);
+    if (pinned) return pinned;
+    return all.find((t) => !state.mastered[t.id]) || all[0];
+  }
+
   function applyTheme(theme) {
     const next = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
@@ -270,48 +287,6 @@
     applyTheme(state.theme);
     saveState();
     showToast(state.theme === 'dark' ? 'Dark mode enabled' : 'Light mode enabled');
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function highlightText(text, q) {
-    const safe = escapeHtml(text);
-    if (!q || !q.trim()) return safe;
-    const escaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark class="search-hit">$1</mark>');
-  }
-
-  function mapPrismLang(lang) {
-    const map = {
-      html: 'markup',
-      css: 'css',
-      javascript: 'javascript',
-      jsx: 'jsx',
-      python: 'python',
-      sql: 'sql',
-      bash: 'bash',
-      dockerfile: 'docker',
-      yaml: 'yaml'
-    };
-    return map[lang] || 'javascript';
-  }
-
-  function highlightCodeBlocks(container) {
-    if (!window.Prism || !container) return;
-    container.querySelectorAll('pre code[class*="language-"]').forEach((codeEl) => {
-      try {
-        window.Prism.highlightElement(codeEl);
-      } catch {
-        // Fallback plain code
-      }
-    });
   }
 
   let toastTimer = null;
@@ -344,11 +319,11 @@
       if (btnEl) {
         const orig = btnEl.textContent;
         btnEl.textContent = 'Copied ✓';
-        setTimeout(() => { btnEl.textContent = orig; }, 1600);
+        setTimeout(() => { btnEl.textContent = orig; }, 1400);
       }
-      showToast('Copied to clipboard!');
+      showToast('Copied!');
     } catch {
-      showToast('Select and copy manually.');
+      showToast('Copy manually.');
     }
   }
 
@@ -368,7 +343,7 @@
       osc.start();
       osc.stop(ctx.currentTime + 0.45);
     } catch {
-      // Blocked by browser autoplay policy
+      // Blocked by browser policy
     }
   }
 
@@ -398,7 +373,6 @@
 
     if (dot) dot.className = `w-2 h-2 rounded-full ${dotClass} shrink-0`;
     if (label) label.textContent = statusText;
-
     if (!panel) return;
 
     if (status.profile) {
@@ -430,10 +404,10 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <p class="font-display font-bold text-sm">
-              ${status.configured ? 'Ready to sign in with Google' : 'Google Client ID needed for live OAuth'}
+              ${status.configured ? 'Sign in with Google to sync across phone & desktop' : 'Google Client ID needed'}
             </p>
             <p class="font-mono text-xs nb-muted mt-0.5">
-              ${status.configured ? 'Click below to link your Google Drive AppData.' : 'Add your free Google Cloud Web Client ID once to enable 1-click Google Login.'}
+              Saves your 66-day habit grid, custom links, and breadcrumbs privately in Google Drive.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -441,7 +415,7 @@
               G Sign in with Google
             </button>
             <button type="button" class="js-google-setup min-h-[44px] px-3 rounded nb-card font-mono text-xs font-bold cursor-pointer">
-              ${status.configured ? 'Edit Client ID' : 'Setup Guide'}
+              Client ID
             </button>
           </div>
         </div>
@@ -476,21 +450,15 @@
       });
     } catch (err) {
       const msg = err && err.message ? err.message : 'Sign-in cancelled';
-      if (msg === 'NO_CLIENT_ID') {
-        openGoogleSetupModal();
-      } else if (msg === 'GIS_NOT_LOADED') {
-        showToast('Could not load Google Sign-In script. Check connection.');
-      } else {
-        showToast(`Google Login: ${msg}`);
-      }
+      if (msg === 'NO_CLIENT_ID') openGoogleSetupModal();
+      else if (msg === 'GIS_NOT_LOADED') showToast('Google Sign-In script unavailable offline.');
+      else showToast(`Google Login: ${msg}`);
     }
   }
 
   function openGoogleSetupModal() {
-    const originEl = document.getElementById('currentOriginDisplay');
-    const inputEl = document.getElementById('inputGoogleClientId');
-    if (originEl) originEl.value = window.location.origin;
-    if (inputEl && GoogleSync) inputEl.value = GoogleSync.getClientId();
+    document.getElementById('currentOriginDisplay').value = window.location.origin;
+    if (GoogleSync) document.getElementById('inputGoogleClientId').value = GoogleSync.getClientId();
     document.getElementById('googleSetupModal').classList.remove('hidden');
   }
 
@@ -499,22 +467,63 @@
   }
 
   /* =======================================================================
-     5. NAVIGATION & TODAY'S MISSION RENDERING
+     5. NAVIGATION & INLINE TIMER
      ======================================================================= */
-  function getActiveLesson() {
-    const last = LESSONS.find((l) => l.id === state.lastLessonId);
-    if (last && !state.mastered[last.id]) return last;
-    return LESSONS.find((l) => !state.mastered[l.id]) || last || LESSONS[0];
+  let timerMinutes = 25;
+  let timerSecondsLeft = 25 * 60;
+  let timerInterval = null;
+
+  function updateTimerUI() {
+    const m = String(Math.floor(timerSecondsLeft / 60)).padStart(2, '0');
+    const s = String(timerSecondsLeft % 60).padStart(2, '0');
+    document.getElementById('timerClock').textContent = `${m}:${s}`;
+    document.getElementById('btnTimerToggle').textContent = timerInterval ? 'Pause' : 'Start';
+    document.getElementById('btnTimerBeep').textContent = state.beepEnabled ? '🔊 Beep' : '🔇 Muted';
+
+    document.querySelectorAll('.js-timer-preset').forEach((btn) => {
+      const mins = Number(btn.dataset.mins);
+      btn.className = mins === timerMinutes
+        ? 'js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer'
+        : 'js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer';
+    });
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    updateTimerUI();
+  }
+
+  function startTimer(minutes) {
+    stopTimer();
+    if (typeof minutes === 'number') {
+      timerMinutes = minutes;
+      timerSecondsLeft = minutes * 60;
+    }
+    timerInterval = setInterval(() => {
+      timerSecondsLeft--;
+      updateTimerUI();
+      if (timerSecondsLeft <= 0) {
+        stopTimer();
+        state.timerSessions += 1;
+        saveState();
+        playCompletionBeep();
+        showToast('Timer complete! Tap "Done Full Session" or "10-Min Sprint" to log today.');
+        timerSecondsLeft = timerMinutes * 60;
+        updateTimerUI();
+      }
+    }, 1000);
+    updateTimerUI();
   }
 
   function switchView(viewName) {
     currentView = viewName;
-    ['today', 'roadmap', 'lab', 'habit'].forEach((v) => {
+    ['today', 'tracker', 'habit'].forEach((v) => {
       document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
     });
 
     document.querySelectorAll('.js-nav-tab').forEach((btn) => {
-      if (!btn.dataset.view || btn.tagName !== 'BUTTON' || !btn.closest('nav')) return;
+      if (!btn.closest('nav')) return;
       const active = btn.dataset.view === viewName;
       btn.className = active
         ? 'js-nav-tab px-3.5 py-2 rounded font-mono text-xs font-bold border-2 nb-cta cursor-pointer transition-colors'
@@ -522,22 +531,23 @@
     });
 
     document.querySelectorAll('.js-mobile-nav').forEach((btn) => {
-      const active = btn.dataset.view === viewName;
-      btn.classList.toggle('nb-cta', active);
-      btn.classList.toggle('border-0', true);
+      btn.classList.toggle('nb-cta', btn.dataset.view === viewName);
     });
 
-    if (viewName === 'lab') renderFlowLab();
+    if (viewName === 'tracker') renderTrackerView();
     if (viewName === 'habit') renderHabitView();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /* =======================================================================
+     6. TODAY VIEW
+     ======================================================================= */
   function renderTodayView() {
     const todayKey = getTodayKey();
     const stats = computeHabitStats(state.habitLog, state.habitStartDate, todayKey);
-    const activeLesson = getActiveLesson();
-    const phase = PHASES.find((p) => p.id === activeLesson.phaseId);
-    const masteredCount = LESSONS.filter((l) => state.mastered[l.id]).length;
+    const allTopics = getAllTopics();
+    const active = getActiveTopic();
+    const doneCount = allTopics.filter((t) => state.mastered[t.id]).length;
 
     document.getElementById('navStreakPill').textContent = `🔥 ${stats.currentStreak}d`;
     document.getElementById('todayDateLabel').textContent = todayKey;
@@ -545,7 +555,7 @@
     const shieldEl = document.getElementById('todayShieldBanner');
     if (stats.graceActiveToday) {
       shieldEl.className = 'px-2.5 py-1 rounded font-mono text-[11px] font-bold nb-warning-tint';
-      shieldEl.textContent = `🛡️ Grace Shield Active — Complete today to keep ${stats.currentStreak}d streak`;
+      shieldEl.textContent = `🛡️ Grace Shield Active — Log today to save ${stats.currentStreak}d streak`;
     } else if (stats.currentStreak > 0) {
       shieldEl.className = 'px-2.5 py-1 rounded font-mono text-[11px] font-bold nb-success-tint';
       shieldEl.textContent = `🔥 ${stats.currentStreak}-Day Streak • Never Miss Twice`;
@@ -554,724 +564,203 @@
       shieldEl.textContent = '🛡️ Never Miss Twice Ready';
     }
 
-    const bcText = document.getElementById('todayBreadcrumbText');
-    bcText.textContent = state.tomorrowNote && state.tomorrowNote.trim()
-      ? state.tomorrowNote.trim()
-      : 'No breadcrumb saved yet — finish today’s session to leave yourself a 1-line starting cue.';
+    // Breadcrumb + Optional Link
+    document.getElementById('todayBreadcrumbText').textContent =
+      state.tomorrowNote && state.tomorrowNote.trim()
+        ? state.tomorrowNote.trim()
+        : 'No breadcrumb yet — log a session today to leave yourself a 1-line starting cue.';
 
-    document.getElementById('todayPhaseBadge').textContent = `${phase.badge} • ${phase.weeks}`;
-    document.getElementById('todayLessonMeta').textContent = `Lesson #${String(activeLesson.num).padStart(2, '0')} • ${activeLesson.time} • ${activeLesson.level}`;
-    document.getElementById('todayLessonTitle').textContent = activeLesson.title;
-    document.getElementById('todayLessonTakeaway').textContent = activeLesson.takeaway || activeLesson.mentalModel;
+    const bcLinkWrap = document.getElementById('todayBreadcrumbLinkWrap');
+    const bcLinkEl = document.getElementById('todayBreadcrumbLink');
+    const cleanBcUrl = safeUrl(state.tomorrowUrl);
+    if (cleanBcUrl) {
+      bcLinkEl.href = cleanBcUrl;
+      bcLinkWrap.classList.remove('hidden');
+    } else {
+      bcLinkWrap.classList.add('hidden');
+    }
 
-    document.getElementById('todayStatMastered').textContent = `${masteredCount} / ${LESSONS.length}`;
+    // Active Topic Card
+    if (active) {
+      const phase = PHASES.find((p) => p.id === active.phaseId) || { badge: 'CUSTOM', title: 'Custom' };
+      document.getElementById('todayPhaseBadge').textContent = phase.badge;
+      document.getElementById('todaySourceBadge').textContent = active.source || 'Study';
+      document.getElementById('todayTopicTitle').textContent = active.title;
+
+      const linkEl = document.getElementById('todayTopicLink');
+      const linkText = document.getElementById('todayTopicLinkText');
+      const cleanUrl = safeUrl(active.url);
+      if (cleanUrl) {
+        linkEl.href = cleanUrl;
+        linkEl.classList.remove('hidden');
+        linkText.textContent = `Open in ${active.source || 'Browser'}`;
+      } else {
+        linkEl.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('todayStatDone').textContent = `${doneCount} / ${allTopics.length}`;
     document.getElementById('todayStatHabitDays').textContent = `${stats.totalDaysDone} / 66`;
-    document.getElementById('todayStatTodayState').textContent =
+    document.getElementById('todayStatState').textContent =
       stats.todayState === 'full'
         ? 'Full Done ✓'
         : stats.todayState === 'sprint'
-        ? 'Sprint Done ⚡'
+        ? 'Sprint ⚡'
         : 'Pending';
+
+    updateTimerUI();
   }
 
-  /* =======================================================================
-     6. ROADMAP VIEW (35 LESSONS)
-     ======================================================================= */
-  function renderTopicTags() {
-    const bar = document.getElementById('topicTagsBar');
-    if (!bar) return;
-    bar.innerHTML = TOPIC_TAGS.map((tag) => {
-      const active = tag.id === activeTag;
-      return `
-        <button
-          type="button"
-          data-tag="${escapeHtml(tag.id)}"
-          class="js-topic-chip min-h-[38px] shrink-0 px-3 py-1.5 rounded border-2 font-mono text-xs font-bold cursor-pointer ${
-            active ? 'nb-cta' : 'nb-elevated'
-          }"
-        >
-          ${escapeHtml(tag.label)}
-        </button>
-      `;
-    }).join('');
-  }
-
-  function lessonMatches(lesson, q) {
-    const isMastered = Boolean(state.mastered[lesson.id]);
-    if (statusFilter === 'mastered' && !isMastered) return false;
-    if (statusFilter === 'pending' && isMastered) return false;
-    if (statusFilter === 'bookmarked' && !state.bookmarks[lesson.id]) return false;
-    if (activeTag !== 'all' && !(lesson.tags || []).includes(activeTag)) return false;
-    if (!q) return true;
-    const needle = q.toLowerCase();
-    return (
-      lesson.title.toLowerCase().includes(needle) ||
-      lesson.mentalModel.toLowerCase().includes(needle) ||
-      lesson.useCase.toLowerCase().includes(needle) ||
-      lesson.code.toLowerCase().includes(needle) ||
-      (lesson.takeaway || '').toLowerCase().includes(needle) ||
-      lesson.traps.some((t) => t.toLowerCase().includes(needle))
-    );
-  }
-
-  function renderRoadmap() {
-    const container = document.getElementById('curriculumContainer');
-    const emptyEl = document.getElementById('curriculumEmpty');
-    const noticeEl = document.getElementById('searchNotice');
-    const q = searchQuery.trim();
-    const masteredTotal = LESSONS.filter((l) => state.mastered[l.id]).length;
-    document.getElementById('roadmapProgressPill').textContent = `${masteredTotal} / ${LESSONS.length} Mastered`;
-
-    let totalShown = 0;
-
-    const html = PHASES.map((phase) => {
-      const phaseLessons = LESSONS.filter((l) => l.phaseId === phase.id && lessonMatches(l, q));
-      if (phaseLessons.length === 0) return '';
-      totalShown += phaseLessons.length;
-
-      const allPhaseLessons = LESSONS.filter((l) => l.phaseId === phase.id);
-      const doneCount = allPhaseLessons.filter((l) => state.mastered[l.id]).length;
-      const mDone = Boolean(state.milestones[phase.milestone.id]);
-      const isParallel = phase.id === 'phase-7';
-
-      const cardsHtml = phaseLessons.map((lesson) => {
-        const mastered = Boolean(state.mastered[lesson.id]);
-        const bookmarked = Boolean(state.bookmarks[lesson.id]);
-        const quizDone = Boolean(state.quizPassed[lesson.id]);
-        const isActive = state.lastLessonId === lesson.id;
-
-        return `
-          <article
-            data-open-lesson="${lesson.id}"
-            tabindex="0"
-            role="button"
-            class="js-open-lesson nb-elevated rounded-md p-4 nb-press cursor-pointer flex flex-col justify-between gap-3 ${mastered ? 'border-emerald-600' : ''}"
-          >
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded nb-card">
-                  #${String(lesson.num).padStart(2, '0')} • ${lesson.time}
-                </span>
-                <div class="flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                  ${isActive ? '<span class="px-1.5 py-0.5 rounded nb-cta">ACTIVE</span>' : ''}
-                  ${bookmarked ? '<span>🔖</span>' : ''}
-                  ${quizDone ? '<span>🎯</span>' : ''}
-                  ${
-                    mastered
-                      ? '<span class="px-2 py-0.5 rounded nb-success-tint">DONE ✓</span>'
-                      : `<span class="px-2 py-0.5 rounded nb-page border nb-border nb-muted">${lesson.level}</span>`
-                  }
-                </div>
-              </div>
-              <h3 class="font-display font-bold text-base leading-snug">
-                ${highlightText(lesson.title, q)}
-              </h3>
-              <p class="text-xs nb-muted line-clamp-2 leading-relaxed">
-                ${highlightText(lesson.takeaway || lesson.mentalModel, q)}
-              </p>
-            </div>
-
-            <div class="flex items-center justify-between pt-2 border-t-2 nb-border-soft font-mono text-[11px] font-bold">
-              <span class="nb-accent-text">Open 4-Step Lesson →</span>
-              <span class="nb-muted uppercase">${lesson.codeLang}</span>
-            </div>
-          </article>
-        `;
-      }).join('');
-
-      return `
-        <section id="${phase.id}" class="space-y-3">
-          <div class="${isParallel ? 'nb-ink-panel' : 'nb-card'} rounded-md px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded font-mono text-[11px] font-bold ${isParallel ? 'nb-cta' : 'nb-ink-panel'}">${phase.badge}</span>
-                <span class="font-mono text-xs font-bold opacity-80">${phase.weeks}</span>
-              </div>
-              <h3 class="font-display font-bold text-lg sm:text-xl mt-1">${escapeHtml(phase.title)}</h3>
-            </div>
-            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded nb-elevated self-start sm:self-center">
-              ${doneCount} / ${allPhaseLessons.length} Mastered
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${cardsHtml}
-          </div>
-
-          <div class="rounded-md p-4 ${mDone ? 'nb-success-tint' : 'nb-card'}">
-            <label class="flex items-start gap-3 cursor-pointer">
-              <input type="checkbox" class="custom-check mt-0.5 js-milestone-toggle" data-milestone-id="${phase.milestone.id}" ${mDone ? 'checked' : ''} />
-              <div class="space-y-1 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase ${mDone ? 'bg-emerald-700 text-white' : 'nb-cta'}">
-                    ${mDone ? '✓ Shipped' : 'Phase Milestone'}
-                  </span>
-                  <h4 class="font-display font-bold text-sm sm:text-base ${mDone ? 'line-through opacity-75' : ''}">
-                    ${escapeHtml(phase.milestone.title)}
-                  </h4>
-                </div>
-                <p class="text-xs sm:text-sm nb-muted">${escapeHtml(phase.milestone.desc)}</p>
-              </div>
-            </label>
-          </div>
-        </section>
-      `;
-    }).join('');
-
-    container.innerHTML = html;
-    emptyEl.classList.toggle('hidden', totalShown > 0);
-
-    if (q || statusFilter !== 'all' || activeTag !== 'all') {
-      noticeEl.classList.remove('hidden');
-      document.getElementById('searchNoticeText').textContent = `Showing ${totalShown} of ${LESSONS.length} lessons`;
-    } else {
-      noticeEl.classList.add('hidden');
-    }
-  }
-
-  /* =======================================================================
-     7. CHUNKED LESSON READER + TIRED 10-MIN MODE + 2-MIN LAUNCHPAD + TIMER
-     ======================================================================= */
-  let readerTimerMinutes = 25;
-  let readerTimerSeconds = 25 * 60;
-  let readerTimerInterval = null;
-
-  function updateReaderTimerUI() {
-    const m = String(Math.floor(readerTimerSeconds / 60)).padStart(2, '0');
-    const s = String(readerTimerSeconds % 60).padStart(2, '0');
-    document.getElementById('readerTimerClock').textContent = `${m}:${s}`;
-    document.getElementById('btnReaderTimerToggle').textContent = readerTimerInterval ? 'Pause' : 'Start';
-  }
-
-  function stopReaderTimer() {
-    clearInterval(readerTimerInterval);
-    readerTimerInterval = null;
-    updateReaderTimerUI();
-  }
-
-  function startReaderTimer(minutes) {
-    stopReaderTimer();
-    if (typeof minutes === 'number') {
-      readerTimerMinutes = minutes;
-      readerTimerSeconds = minutes * 60;
-      const presetSel = document.getElementById('readerTimerPreset');
-      if (presetSel) presetSel.value = String(minutes);
-    }
-    readerTimerInterval = setInterval(() => {
-      readerTimerSeconds--;
-      updateReaderTimerUI();
-      if (readerTimerSeconds <= 0) {
-        stopReaderTimer();
-        state.timerSessions += 1;
-        saveState();
-        playCompletionBeep();
-        showToast('Focus timer finished! Wrap up or take a 5m break.');
-        readerTimerSeconds = readerTimerMinutes * 60;
-        updateReaderTimerUI();
-      }
-    }, 1000);
-    updateReaderTimerUI();
-  }
-
-  function openLessonReader(lessonId, mode = 'full') {
-    const lesson = LESSONS.find((l) => l.id === lessonId);
-    if (!lesson) return;
-
-    activeLessonId = lessonId;
-    readerMode = mode; // 'full' | 'tired' | 'launchpad'
-    readerStep = 0;
-
-    if (state.lastLessonId !== lessonId) {
-      state.lastLessonId = lessonId;
-      saveState();
-      renderTodayView();
-      renderRoadmap();
-    }
-
-    document.getElementById('lessonReaderBackdrop').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-
-    // Auto-start Pomodoro bar based on mode
-    if (mode === 'launchpad') {
-      startReaderTimer(2);
-    } else if (mode === 'tired') {
-      startReaderTimer(10);
-    } else {
-      startReaderTimer(25);
-    }
-
-    renderReaderContent();
-  }
-
-  function closeLessonReader() {
-    stopReaderTimer();
-    focusMode = false;
-    document.getElementById('lessonReaderBackdrop').classList.remove('reader-focus-active');
-    document.getElementById('lessonReaderBackdrop').classList.add('hidden');
-    document.body.style.overflow = '';
-    activeLessonId = null;
-  }
-
-  function renderQuizBlock(lesson) {
-    const quizzes = lesson.quizzes || (lesson.quiz ? [lesson.quiz] : []);
-    return quizzes.map((qObj, qIdx) => {
-      const answerKey = `${lesson.id}:${qIdx}`;
-      const chosen = quizAnswers[answerKey];
-      const optionsHtml = qObj.options.map((opt, oIdx) => {
-        let cls = 'nb-elevated hover:opacity-90';
-        if (chosen !== undefined) {
-          if (oIdx === qObj.correctIndex) cls = 'nb-success-tint';
-          else if (oIdx === chosen && chosen !== qObj.correctIndex) cls = 'nb-danger-tint';
-        }
-        return `
-          <button
-            type="button"
-            data-q-idx="${qIdx}"
-            data-o-idx="${oIdx}"
-            class="js-quiz-option w-full min-h-[46px] text-left px-3.5 py-2.5 rounded border-2 nb-border font-sans text-sm font-medium cursor-pointer ${cls}"
-          >
-            <span class="font-mono text-xs font-bold mr-2">${String.fromCharCode(65 + oIdx)}.</span>${escapeHtml(opt)}
-          </button>
-        `;
-      }).join('');
-
-      const answered = chosen !== undefined;
-      const isRight = chosen === qObj.correctIndex;
-
-      return `
-        <div class="nb-card rounded-md p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-xs font-bold uppercase nb-accent-text">Question ${qIdx + 1} of ${quizzes.length}</span>
-            ${answered && isRight ? '<span class="px-2 py-0.5 rounded nb-success-tint font-mono text-[10px] font-bold">CORRECT ✓</span>' : ''}
-          </div>
-          <p class="font-display font-bold text-base leading-snug">${escapeHtml(qObj.question)}</p>
-          <div class="space-y-2">${optionsHtml}</div>
-          ${
-            answered
-              ? `<div class="p-3 rounded text-xs sm:text-sm leading-relaxed ${isRight ? 'nb-success-tint' : 'nb-warning-tint'}">
-                   <strong>${isRight ? 'Nice!' : 'Check why:'}</strong> ${escapeHtml(qObj.explanation)}
-                 </div>`
-              : ''
-          }
-        </div>
-      `;
-    }).join('');
-  }
-
-  function renderReaderContent() {
-    const lesson = LESSONS.find((l) => l.id === activeLessonId);
-    if (!lesson) return;
-
-    const phase = PHASES.find((p) => p.id === lesson.phaseId);
-    const bookmarked = Boolean(state.bookmarks[lesson.id]);
-    const prismLang = mapPrismLang(lesson.codeLang);
-
-    document.getElementById('readerBreadcrumb').textContent = `${phase.badge} • Lesson #${lesson.num} • ${lesson.time}`;
-    document.getElementById('readerTitle').textContent = lesson.title;
-
-    const bmBtn = document.getElementById('btnReaderBookmark');
-    bmBtn.textContent = bookmarked ? '🔖 Saved' : '🔖';
-    bmBtn.className = bookmarked
-      ? 'min-h-[40px] px-2.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer focus-dim'
-      : 'min-h-[40px] px-2.5 rounded nb-card font-mono text-xs font-bold cursor-pointer focus-dim';
-
-    const btnFull = document.getElementById('btnModeFull');
-    const btnTired = document.getElementById('btnModeTired');
-    btnFull.className = readerMode !== 'tired'
-      ? 'px-2.5 py-1 rounded font-mono text-[11px] font-bold border-2 nb-cta cursor-pointer'
-      : 'px-2.5 py-1 rounded font-mono text-[11px] font-bold border-2 nb-border nb-elevated cursor-pointer';
-    btnTired.className = readerMode === 'tired'
-      ? 'px-2.5 py-1 rounded font-mono text-[11px] font-bold border-2 nb-cta cursor-pointer'
-      : 'px-2.5 py-1 rounded font-mono text-[11px] font-bold border-2 nb-border nb-elevated cursor-pointer';
-
-    const focusBtn = document.getElementById('btnFocusMode');
-    focusBtn.className = focusMode
-      ? 'min-h-[40px] px-2.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer'
-      : 'min-h-[40px] px-2.5 rounded nb-elevated font-mono text-xs font-bold cursor-pointer';
-
-    const cardWrap = document.getElementById('readerCardWrap');
-    const prevBtn = document.getElementById('btnChunkPrev');
-    const nextBtn = document.getElementById('btnChunkNext');
-    const stepLabel = document.getElementById('readerStepLabel');
-    const stepPct = document.getElementById('readerStepPct');
-    const progressBar = document.getElementById('readerProgressBar');
-
-    if (readerMode === 'tired') {
-      // TIRED / 10-MIN MODE: Key Takeaways + 2-Question Micro Quiz
-      stepLabel.textContent = 'Tired / 10-Min Mode • Key Takeaways + 2-Question Quiz';
-      stepPct.textContent = '10m Sprint';
-      progressBar.style.width = '100%';
-
-      cardWrap.innerHTML = `
-        <div class="nb-accent-tint rounded-md p-4 sm:p-5 space-y-2">
-          <p class="font-mono text-xs font-bold uppercase nb-accent-text">TL;DR Key Takeaway</p>
-          <p class="text-base sm:text-lg font-display font-bold leading-snug">${escapeHtml(lesson.takeaway || lesson.mentalModel)}</p>
-        </div>
-        <div class="nb-card rounded-md p-4 sm:p-5 space-y-2">
-          <p class="font-mono text-xs font-bold uppercase nb-muted">Core Mental Model</p>
-          <p class="text-sm sm:text-base leading-relaxed">${escapeHtml(lesson.mentalModel)}</p>
-        </div>
-        <div class="space-y-3">
-          <p class="font-mono text-xs font-bold uppercase nb-muted">Tap-to-Check Micro Quiz (2 Questions)</p>
-          ${renderQuizBlock(lesson)}
-        </div>
-      `;
-
-      prevBtn.disabled = false;
-      prevBtn.textContent = 'Switch to Full 4 Steps';
-      nextBtn.textContent = 'Finish 10-Min Sprint ✓';
-    } else if (readerMode === 'launchpad') {
-      // 2-MIN LAUNCHPAD: Card 1 only, zero pressure
-      stepLabel.textContent = '2-Min Launchpad • Just Start Card 1';
-      stepPct.textContent = 'Step 1';
-      progressBar.style.width = '25%';
-
-      cardWrap.innerHTML = renderStepCard(lesson, 0, prismLang);
-
-      prevBtn.disabled = false;
-      prevBtn.textContent = 'Finish 2m Launchpad';
-      nextBtn.textContent = 'Keep Going → Visual / Lab';
-    } else {
-      // FULL 4-STEP CHUNKED READER
-      const stepNames = ['Concept', 'Visual / Lab', 'Code Block', '2-Question Micro Quiz'];
-      const pct = Math.round(((readerStep + 1) / 4) * 100);
-      stepLabel.textContent = `Step ${readerStep + 1} of 4 • ${stepNames[readerStep]}`;
-      stepPct.textContent = `${pct}%`;
-      progressBar.style.width = `${pct}%`;
-
-      cardWrap.innerHTML = renderStepCard(lesson, readerStep, prismLang);
-
-      prevBtn.disabled = readerStep === 0;
-      prevBtn.textContent = '← Previous Step';
-      nextBtn.textContent = readerStep < 3 ? `Next: ${stepNames[readerStep + 1]} →` : 'Complete Full Session ✓';
-    }
-
-    highlightCodeBlocks(cardWrap);
-    bindReaderCardEvents(lesson);
-    document.getElementById('readerBody').scrollTop = 0;
-  }
-
-  function renderStepCard(lesson, stepIdx, prismLang) {
-    if (stepIdx === 0) {
-      // STEP 1: CONCEPT
-      const stepsHtml = lesson.steps.map((s, i) => {
-        const key = `${lesson.id}:${i}`;
-        const checked = Boolean(state.stepChecks[key]);
-        return `
-          <label class="flex items-start gap-3 p-3 rounded nb-elevated cursor-pointer">
-            <input type="checkbox" class="custom-check mt-0.5 js-step-check" data-step-key="${key}" ${checked ? 'checked' : ''} />
-            <span class="text-sm leading-relaxed ${checked ? 'line-through opacity-60' : ''}">
-              <strong class="font-mono text-xs nb-accent-text mr-1">${i + 1}.</strong>${escapeHtml(s)}
-            </span>
-          </label>
-        `;
-      }).join('');
-
-      return `
-        <div class="nb-accent-tint rounded-md p-4 sm:p-5 space-y-1.5">
-          <p class="font-mono text-[11px] font-bold uppercase nb-accent-text">Key Takeaway</p>
-          <p class="font-display font-bold text-base sm:text-lg leading-snug">${escapeHtml(lesson.takeaway || lesson.mentalModel)}</p>
-        </div>
-
-        <div class="nb-card rounded-md p-4 sm:p-5 space-y-2">
-          <h3 class="font-mono text-xs font-bold uppercase nb-accent-text">Mental Model</h3>
-          <p class="text-sm sm:text-base leading-relaxed">${escapeHtml(lesson.mentalModel)}</p>
-        </div>
-
-        <div class="nb-elevated rounded-md p-4 sm:p-5 space-y-2">
-          <h3 class="font-mono text-xs font-bold uppercase nb-muted">Real-World Production Use Case</h3>
-          <p class="text-sm leading-relaxed">${escapeHtml(lesson.useCase)}</p>
-        </div>
-
-        <div class="nb-card rounded-md p-4 sm:p-5 space-y-2.5">
-          <h3 class="font-mono text-xs font-bold uppercase nb-muted">Action Checklist</h3>
-          <div class="space-y-2">${stepsHtml}</div>
-        </div>
-      `;
-    }
-
-    if (stepIdx === 1) {
-      // STEP 2: VISUAL / LAB + TRAPS + DRILL
-      const trapsHtml = lesson.traps.map((t) => `
-        <li class="text-sm leading-relaxed flex items-start gap-2">
-          <span class="font-bold">⚠</span>
-          <span>${escapeHtml(t)}</span>
-        </li>
-      `).join('');
-
-      const linksHtml = lesson.links.map((lk) => `
-        <a href="${lk.url}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold">
-          <span>${escapeHtml(lk.label)}</span><span>↗</span>
-        </a>
-      `).join('');
-
-      return `
-        <div class="code-card rounded-md overflow-hidden">
-          <div class="px-4 py-2.5 code-card-head flex items-center justify-between">
-            <span class="font-mono text-xs font-bold uppercase nb-accent-text">Architecture Visual</span>
-            <button type="button" id="btnOpenLabFromReader" class="px-2.5 py-1 rounded nb-cta font-mono text-[11px] font-bold cursor-pointer">
-              Open Flow Lab ⚡
-            </button>
-          </div>
-          <pre class="code-scroll p-4 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(lesson.visual || lesson.useCase)}</pre>
-        </div>
-
-        <div class="nb-warning-tint rounded-md p-4 sm:p-5 space-y-2">
-          <h3 class="font-mono text-xs font-bold uppercase">Common Debugging Traps</h3>
-          <ul class="space-y-2">${trapsHtml}</ul>
-        </div>
-
-        <div class="nb-ink-panel rounded-md p-4 sm:p-5 space-y-2">
-          <h3 class="font-mono text-xs font-bold uppercase nb-accent-text">15-Min Hands-On Drill</h3>
-          <p class="text-sm sm:text-base leading-relaxed">${escapeHtml(lesson.drill)}</p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">${linksHtml}</div>
-      `;
-    }
-
-    if (stepIdx === 2) {
-      // STEP 3: CODE BLOCK + COPY + PERSONAL NOTE
-      const savedNote = state.notes[lesson.id] || '';
-      return `
-        <div class="code-card rounded-md overflow-hidden">
-          <div class="px-4 py-2.5 code-card-head flex items-center justify-between gap-2">
-            <span class="font-mono text-xs font-bold uppercase nb-accent-text">${escapeHtml(lesson.codeLang)} • Production Code</span>
-            <button id="btnCopyLessonCode" type="button" class="min-h-[36px] px-3 py-1 rounded nb-cta font-mono text-xs font-bold cursor-pointer">
-              Copy Code
-            </button>
-          </div>
-          <pre class="code-scroll p-4"><code class="language-${prismLang}">${escapeHtml(lesson.code)}</code></pre>
-        </div>
-
-        <div class="nb-card rounded-md p-4 sm:p-5 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="readerNoteInput" class="font-mono text-xs font-bold uppercase">Personal Note (Auto-Saved)</label>
-            <span id="readerNoteSaved" class="font-mono text-[11px] font-bold text-emerald-600 opacity-0 transition-opacity">Saved ✓</span>
-          </div>
-          <textarea id="readerNoteInput" rows="3" placeholder="Jot down a bug you hit or your own mental model..." class="w-full p-3 rounded nb-elevated text-sm focus:outline-none">${escapeHtml(savedNote)}</textarea>
-        </div>
-      `;
-    }
-
-    // STEP 4: 2-QUESTION MICRO QUIZ
-    return `
-      <div class="space-y-3">
-        <div class="nb-elevated rounded p-3.5 flex items-center justify-between gap-2">
-          <p class="font-mono text-xs font-bold uppercase nb-muted">2-Question Tap-to-Check Micro Quiz</p>
-          <span class="font-mono text-xs font-bold nb-accent-text">${state.quizPassed[lesson.id] ? 'Quiz Passed 🎯' : 'Tap an option'}</span>
-        </div>
-        ${renderQuizBlock(lesson)}
-      </div>
-    `;
-  }
-
-  function bindReaderCardEvents(lesson) {
-    const wrap = document.getElementById('readerCardWrap');
-
-    wrap.querySelectorAll('.js-step-check').forEach((chk) => {
-      chk.addEventListener('change', () => {
-        const key = chk.dataset.stepKey;
-        if (chk.checked) state.stepChecks[key] = true;
-        else delete state.stepChecks[key];
-        saveState();
-        renderReaderContent();
-      });
-    });
-
-    const copyBtn = document.getElementById('btnCopyLessonCode');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', () => copyToClipboard(lesson.code, copyBtn));
-    }
-
-    const labBtn = document.getElementById('btnOpenLabFromReader');
-    if (labBtn) {
-      labBtn.addEventListener('click', () => {
-        closeLessonReader();
-        switchView('lab');
-      });
-    }
-
-    const noteEl = document.getElementById('readerNoteInput');
-    if (noteEl) {
-      noteEl.addEventListener('input', () => {
-        state.notes[lesson.id] = noteEl.value;
-        state.noteUpdatedAt[lesson.id] = Date.now();
-        saveState();
-        const badge = document.getElementById('readerNoteSaved');
-        if (badge) {
-          badge.classList.remove('opacity-0');
-          clearTimeout(noteEl._t);
-          noteEl._t = setTimeout(() => badge.classList.add('opacity-0'), 1100);
-        }
-      });
-    }
-
-    wrap.querySelectorAll('.js-quiz-option').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const qIdx = Number(btn.dataset.qIdx);
-        const oIdx = Number(btn.dataset.oIdx);
-        quizAnswers[`${lesson.id}:${qIdx}`] = oIdx;
-
-        const quizzes = lesson.quizzes || [lesson.quiz];
-        const allCorrect = quizzes.every((q, idx) => quizAnswers[`${lesson.id}:${idx}`] === q.correctIndex);
-        if (allCorrect) {
-          state.quizPassed[lesson.id] = true;
-          saveState();
-          showToast('Both questions right! 🎯');
-        }
-        renderReaderContent();
-      });
-    });
-  }
-
-  function completeActiveSession(sessionType) {
-    const lesson = LESSONS.find((l) => l.id === activeLessonId);
-    if (!lesson) return;
-
+  function logTodaySession(type) {
     const todayKey = getTodayKey();
     const existing = state.habitLog[todayKey];
-    if (sessionType === 'full' || !existing) {
-      state.habitLog[todayKey] = sessionType;
+    if (type === 'full' || !existing) {
+      state.habitLog[todayKey] = type;
     }
     if (!state.activeDates.includes(todayKey)) {
       state.activeDates.push(todayKey);
       state.activeDates.sort();
     }
 
-    // Mark lesson mastered on Full Session (or if quiz passed in Sprint)
-    if (sessionType === 'full') {
-      state.mastered[lesson.id] = true;
-      const idx = LESSONS.findIndex((l) => l.id === lesson.id);
-      if (idx >= 0 && idx < LESSONS.length - 1) {
-        state.lastLessonId = LESSONS[idx + 1].id;
-      }
+    const active = getActiveTopic();
+    const markDone = document.getElementById('chkMarkTopicDone').checked;
+    if (markDone && active) {
+      state.mastered[active.id] = true;
+      const all = getAllTopics();
+      const next = all.find((t) => !state.mastered[t.id]);
+      if (next) state.lastLessonId = next.id;
     }
 
+    state.sessionHistory = [
+      {
+        id: `${todayKey}-${Date.now()}`,
+        date: todayKey,
+        type,
+        topicTitle: active ? active.title : 'Study Session',
+        ts: Date.now()
+      },
+      ...(state.sessionHistory || [])
+    ].slice(0, 30);
+
+    stopTimer();
     saveState();
-    closeLessonReader();
     renderAll();
-
-    // Trigger 1-line Tomorrow Breadcrumb modal
-    openTomorrowModal(sessionType);
+    openTomorrowModal(type);
   }
 
   /* =======================================================================
-     8. "WHERE SHOULD TOMORROW START?" MODAL
+     7. TRACKER VIEW (LIGHTWEIGHT CHECKLIST + CUSTOM LINKS)
      ======================================================================= */
-  function openTomorrowModal(sessionType) {
-    const badge = document.getElementById('tomorrowModalBadge');
-    if (sessionType === 'full') {
-      badge.textContent = 'Full Session Logged ✓';
-    } else if (sessionType === 'sprint') {
-      badge.textContent = '10-Min Sprint Logged ⚡';
-    } else {
-      badge.textContent = 'Update Breadcrumb';
+  function populatePhaseSelect() {
+    const sel = document.getElementById('selectNewPhase');
+    if (!sel) return;
+    sel.innerHTML = PHASES.map((p) => `<option value="${p.id}">${p.badge}: ${escapeHtml(p.title)}</option>`).join('');
+  }
+
+  function topicMatches(topic, q) {
+    const done = Boolean(state.mastered[topic.id]);
+    if (trackerFilter === 'done' && !done) return false;
+    if (trackerFilter === 'pending' && done) return false;
+    if (['YouTube', 'Odin Project', 'W3Schools', 'Docs', 'Project'].includes(trackerFilter) && topic.source !== trackerFilter) {
+      return false;
     }
-    document.getElementById('inputTomorrowNote').value = state.tomorrowNote || '';
-    document.getElementById('tomorrowModal').classList.remove('hidden');
-    setTimeout(() => document.getElementById('inputTomorrowNote').focus(), 50);
+    if (!q) return true;
+    const needle = q.toLowerCase();
+    return (
+      topic.title.toLowerCase().includes(needle) ||
+      (topic.source || '').toLowerCase().includes(needle)
+    );
   }
 
-  function closeTomorrowModal() {
-    document.getElementById('tomorrowModal').classList.add('hidden');
-  }
+  function renderTrackerView() {
+    const all = getAllTopics();
+    const doneTotal = all.filter((t) => state.mastered[t.id]).length;
+    document.getElementById('trackerProgressPill').textContent = `${doneTotal} / ${all.length} Done`;
 
-  /* =======================================================================
-     9. REQUEST FLOW LAB VIEW
-     ======================================================================= */
-  function renderFlowLab() {
-    const scenario = FLOW_SCENARIOS.find((s) => s.id === activeScenarioId) || FLOW_SCENARIOS[0];
-    const badgeEl = document.getElementById('flowScenarioBadge');
-    const btnsEl = document.getElementById('flowScenarioBtns');
-    const traceEl = document.getElementById('flowScenarioTrace');
+    const q = searchQuery.trim();
+    const container = document.getElementById('trackerContainer');
+    const emptyEl = document.getElementById('trackerEmpty');
+    let shown = 0;
 
-    badgeEl.textContent = scenario.statusBadge;
-    badgeEl.className = `px-2.5 py-0.5 rounded font-mono text-[11px] font-bold ${
-      scenario.tone === 'success' ? 'nb-success-tint' : scenario.tone === 'danger' ? 'nb-danger-tint' : 'nb-warning-tint'
-    }`;
+    const html = PHASES.map((phase) => {
+      const items = all.filter((t) => t.phaseId === phase.id && topicMatches(t, q));
+      if (items.length === 0) return '';
+      shown += items.length;
 
-    btnsEl.innerHTML = FLOW_SCENARIOS.map((sc) => {
-      const active = sc.id === scenario.id;
-      return `
-        <button type="button" data-scenario-id="${sc.id}" class="js-flow-scenario min-h-[40px] px-3 py-1.5 rounded border-2 font-mono text-xs font-bold cursor-pointer ${
-          active ? 'nb-cta' : 'nb-card'
-        }">
-          ${escapeHtml(sc.label)}
-        </button>
-      `;
-    }).join('');
+      const phaseAll = all.filter((t) => t.phaseId === phase.id);
+      const phaseDone = phaseAll.filter((t) => state.mastered[t.id]).length;
+      const mDone = Boolean(state.milestones[phase.id]);
 
-    btnsEl.querySelectorAll('.js-flow-scenario').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeScenarioId = btn.dataset.scenarioId;
-        const sc = FLOW_SCENARIOS.find((s) => s.id === activeScenarioId);
-        if (sc && sc.failStage !== null) activeFlowIndex = sc.failStage;
-        renderFlowLab();
-      });
-    });
+      const rowsHtml = items.map((item) => {
+        const done = Boolean(state.mastered[item.id]);
+        const isPinned = state.lastLessonId === item.id;
+        const link = safeUrl(item.url);
 
-    traceEl.innerHTML = `
-      <p class="font-sans text-xs sm:text-sm font-semibold mb-1.5">${escapeHtml(scenario.summary)}</p>
-      ${scenario.trace.map((line) => `<p class="nb-muted leading-relaxed">› ${escapeHtml(line)}</p>`).join('')}
-    `;
+        return `
+          <div class="nb-elevated rounded p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <label class="flex items-start gap-3 min-w-0 flex-1 cursor-pointer">
+              <input type="checkbox" class="custom-check mt-0.5 js-topic-check" data-topic-id="${escapeHtml(item.id)}" ${done ? 'checked' : ''} />
+              <div class="min-w-0 space-y-1">
+                <p class="text-sm sm:text-[15px] font-semibold leading-snug ${done ? 'line-through opacity-60' : ''}">
+                  ${highlightText(item.title, q)}
+                </p>
+                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
+                  <span class="px-2 py-0.5 rounded nb-card">${escapeHtml(item.source || 'Study')}</span>
+                  ${isPinned ? '<span class="px-2 py-0.5 rounded nb-cta">PINNED TODAY</span>' : ''}
+                </div>
+              </div>
+            </label>
 
-    const grid = document.getElementById('flowStagesGrid');
-    grid.innerHTML = FLOW_STAGES.map((st, idx) => {
-      const active = idx === activeFlowIndex;
-      const isFail = scenario.failStage === idx;
-      return `
-        <button
-          type="button"
-          data-flow-idx="${idx}"
-          class="js-flow-btn text-left p-3.5 rounded cursor-pointer ${
-            active ? 'nb-cta' : isFail ? 'nb-danger-tint' : 'nb-elevated'
-          }"
-        >
-          <div class="flex items-center justify-between font-mono text-[10px] font-bold">
-            <span>STAGE ${st.step} ${isFail ? '• STOP' : ''}</span>
-            <span class="opacity-80">${st.tag}</span>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0 pl-8 sm:pl-0">
+              ${
+                link
+                  ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="min-h-[36px] px-2.5 py-1 rounded nb-card font-mono text-[11px] font-bold inline-flex items-center gap-1">Open ↗</a>`
+                  : ''
+              }
+              <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic min-h-[36px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">
+                ${link ? 'Link' : '+ Link'}
+              </button>
+              <button type="button" data-pin-topic="${escapeHtml(item.id)}" class="js-pin-topic min-h-[36px] px-2.5 py-1 rounded ${isPinned ? 'nb-cta' : 'nb-page border-2 nb-border'} font-mono text-[11px] font-bold cursor-pointer">
+                ${isPinned ? '🎯 Active' : 'Focus'}
+              </button>
+              ${
+                item.isCustom
+                  ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic min-h-[36px] px-2.5 py-1 rounded nb-danger-tint font-mono text-[11px] font-bold cursor-pointer" title="Delete custom item">✕</button>`
+                  : ''
+              }
+            </div>
           </div>
-          <p class="font-display font-bold text-sm sm:text-base mt-1">${st.name}</p>
-        </button>
+        `;
+      }).join('');
+
+      return `
+        <section class="nb-card rounded-md p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold">${phase.badge}</span>
+              <h3 class="font-display font-bold text-lg">${escapeHtml(phase.title)}</h3>
+            </div>
+            <span class="font-mono text-xs font-bold nb-elevated px-2.5 py-1 rounded">${phaseDone} / ${phaseAll.length}</span>
+          </div>
+
+          <div class="space-y-2">${rowsHtml}</div>
+
+          <label class="flex items-center gap-2.5 pt-2 border-t-2 nb-border-soft cursor-pointer">
+            <input type="checkbox" class="custom-check js-milestone-check" data-phase-id="${phase.id}" ${mDone ? 'checked' : ''} />
+            <span class="font-mono text-xs font-bold ${mDone ? 'line-through opacity-60' : 'nb-accent-text'}">
+              Milestone: ${escapeHtml(phase.milestone)}
+            </span>
+          </label>
+        </section>
       `;
     }).join('');
 
-    grid.querySelectorAll('.js-flow-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeFlowIndex = Number(btn.dataset.flowIdx);
-        renderFlowLab();
-      });
-    });
-
-    const st = FLOW_STAGES[activeFlowIndex];
-    const detailEl = document.getElementById('flowStageDetail');
-    detailEl.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 nb-border-soft pb-2.5">
-        <h3 class="font-display font-bold text-lg sm:text-xl">Stage ${st.step}: ${st.name}</h3>
-        <span class="px-2.5 py-0.5 rounded nb-ink-panel font-mono text-xs font-bold">${st.tag}</span>
-      </div>
-      <p class="text-sm sm:text-base leading-relaxed">${escapeHtml(st.what)}</p>
-      <div class="rounded overflow-hidden code-card">
-        <div class="px-3.5 py-2 code-card-head font-mono text-[11px] font-bold nb-accent-text uppercase">Payload / Headers / Query</div>
-        <pre class="code-scroll p-4"><code class="language-javascript">${escapeHtml(st.payload)}</code></pre>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="rounded p-3.5 space-y-1 nb-warning-tint">
-          <p class="font-mono text-xs font-bold uppercase">Most Common Error</p>
-          <p class="text-sm font-semibold">${escapeHtml(st.error)}</p>
-        </div>
-        <div class="rounded p-3.5 space-y-1 nb-success-tint">
-          <p class="font-mono text-xs font-bold uppercase">Exact Fix</p>
-          <p class="text-sm">${escapeHtml(st.fix)}</p>
-        </div>
-      </div>
-    `;
-    highlightCodeBlocks(detailEl);
+    container.innerHTML = html;
+    emptyEl.classList.toggle('hidden', shown > 0);
   }
 
   /* =======================================================================
-     10. 66-DAY HABIT GRID VIEW
+     8. 66-DAY HABIT VIEW
      ======================================================================= */
   function renderHabitView() {
     const todayKey = getTodayKey();
@@ -1287,13 +776,13 @@
     const alertEl = document.getElementById('habitGraceAlert');
     if (stats.graceActiveToday) {
       alertEl.className = 'rounded p-3.5 font-mono text-xs font-bold leading-relaxed nb-warning-tint';
-      alertEl.textContent = '🛡️ GRACE SHIELD ACTIVE: You missed yesterday, so your streak is protected for today! Finish a Full Session or 10-Min Sprint tonight so you Never Miss Twice.';
+      alertEl.textContent = '🛡️ GRACE SHIELD ACTIVE: You missed yesterday, so your streak is protected today! Log a Full Session or 10-Min Sprint tonight so you Never Miss Twice.';
     } else if (stats.currentStreak > 0) {
       alertEl.className = 'rounded p-3.5 font-mono text-xs font-bold leading-relaxed nb-success-tint';
-      alertEl.textContent = `🛡️ NEVER MISS TWICE ACTIVE: ${stats.currentStreak}-day streak (${stats.graceShieldsInStreak} single-day gap absorbed). Missing 1 day activates a Grace Shield; 2 consecutive missed days reset the streak.`;
+      alertEl.textContent = `🛡️ NEVER MISS TWICE: ${stats.currentStreak}-day streak (${stats.graceShieldsInStreak} 1-day gap absorbed). Missing 1 day activates a Grace Shield; 2 consecutive missed days reset the streak.`;
     } else {
       alertEl.className = 'rounded p-3.5 font-mono text-xs font-bold leading-relaxed nb-elevated';
-      alertEl.textContent = 'Start your 66-day chain today. Complete a Full Session (45m) or Tired / 10-Min Sprint — Never Miss Twice keeps a 1-day slip protected by a Grace Shield.';
+      alertEl.textContent = 'Log your first Full Session or 10-Min Sprint on the Today tab to start your 66-day chain.';
     }
 
     const gridEl = document.getElementById('habitGrid66');
@@ -1304,12 +793,11 @@
       const isToday = dateKey === todayKey;
       const isFuture = dateKey > todayKey;
 
-      // Determine if this past missed day was a 1-day Grace Shield gap
       let cls = 'habit-missed';
       let label = 'Missed';
       if (entry === 'full') {
         cls = 'habit-full';
-        label = 'Full Session (45m)';
+        label = 'Full Session';
       } else if (entry === 'sprint') {
         cls = 'habit-sprint';
         label = '10-Min Sprint';
@@ -1335,7 +823,6 @@
           data-day-label="${label}"
           class="js-habit-cell habit-cell ${cls} ${isToday ? 'habit-today' : ''} flex items-center justify-center font-mono text-[10px] font-bold cursor-pointer"
           title="Day ${i + 1} (${dateKey}): ${label}"
-          aria-label="Day ${i + 1} ${dateKey}: ${label}"
         >
           <span class="${entry === 'full' ? 'text-white' : 'opacity-70'}">${i + 1}</span>
         </button>
@@ -1350,15 +837,64 @@
       });
     });
 
+    const histEl = document.getElementById('sessionHistoryList');
+    const hist = (state.sessionHistory || []).slice(0, 10);
+    if (hist.length === 0) {
+      histEl.innerHTML = `<p class="text-xs font-mono nb-muted">No sessions logged yet.</p>`;
+    } else {
+      histEl.innerHTML = hist.map((s) => `
+        <div class="nb-elevated rounded px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <span class="font-mono font-bold nb-muted mr-2">${escapeHtml(s.date)}</span>
+            <span class="font-semibold">${escapeHtml(s.topicTitle || 'Study Session')}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${s.type === 'full' ? 'nb-cta' : 'nb-card'}">
+            ${s.type === 'full' ? 'FULL ✓' : '10m SPRINT ⚡'}
+          </span>
+        </div>
+      `).join('');
+    }
+
     if (GoogleSync) renderGoogleSyncUI(GoogleSync.getStatus());
   }
 
   /* =======================================================================
-     11. EXPORT / IMPORT / RENDER ALL / EVENTS
+     9. MODALS, EXPORT/IMPORT & EVENT BINDING
      ======================================================================= */
+  function openTomorrowModal(sessionType) {
+    const badge = document.getElementById('tomorrowModalBadge');
+    if (sessionType === 'full') badge.textContent = 'Full Session Logged ✓';
+    else if (sessionType === 'sprint') badge.textContent = '10-Min Sprint Logged ⚡';
+    else badge.textContent = 'Update Breadcrumb';
+
+    document.getElementById('inputTomorrowNote').value = state.tomorrowNote || '';
+    document.getElementById('inputTomorrowUrl').value = state.tomorrowUrl || '';
+    document.getElementById('tomorrowModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('inputTomorrowNote').focus(), 40);
+  }
+
+  function closeTomorrowModal() {
+    document.getElementById('tomorrowModal').classList.add('hidden');
+  }
+
+  function openEditTopicModal(topicId) {
+    const topic = getAllTopics().find((t) => t.id === topicId);
+    if (!topic) return;
+    editingTopicId = topicId;
+    document.getElementById('editTopicTitleLabel').textContent = topic.title;
+    document.getElementById('inputEditTopicUrl').value = topic.url || '';
+    document.getElementById('editTopicModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('inputEditTopicUrl').focus(), 40);
+  }
+
+  function closeEditTopicModal() {
+    editingTopicId = null;
+    document.getElementById('editTopicModal').classList.add('hidden');
+  }
+
   function exportProgressJson() {
     const payload = {
-      app: 'Full-Stack Hybrid Handbook (2026)',
+      app: 'Full-Stack Consistency Tracker (2026)',
       exportedAt: new Date().toISOString(),
       state
     };
@@ -1366,12 +902,12 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'hybrid-handbook-2026-progress.json';
+    a.download = 'consistency-tracker-2026.json';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast('Progress exported!');
+    showToast('Backup exported!');
   }
 
   function importProgressJson(file) {
@@ -1386,7 +922,7 @@
         saveState();
         applyTheme(state.theme);
         renderAll();
-        showToast('Progress imported!');
+        showToast('Backup imported!');
       } catch {
         showToast('Invalid JSON backup file.');
       }
@@ -1396,69 +932,139 @@
 
   function renderAll() {
     renderTodayView();
-    renderTopicTags();
-    renderRoadmap();
-    if (currentView === 'lab') renderFlowLab();
+    if (currentView === 'tracker') renderTrackerView();
     if (currentView === 'habit') renderHabitView();
   }
 
   function bindEvents() {
-    // 4-tab navigation (desktop + mobile)
+    // 3-Tab Nav (Desktop & Mobile)
     document.querySelectorAll('.js-nav-tab, .js-mobile-nav').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
 
-    // Dark/Light Theme toggle
     document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
 
-    // Today's Mission CTAs
-    document.getElementById('btnStartFullSession').addEventListener('click', () => {
-      openLessonReader(getActiveLesson().id, 'full');
-    });
-    document.getElementById('btnStartSprintSession').addEventListener('click', () => {
-      openLessonReader(getActiveLesson().id, 'tired');
-    });
-    document.getElementById('btnStartLaunchpad').addEventListener('click', () => {
-      openLessonReader(getActiveLesson().id, 'launchpad');
-    });
-    document.getElementById('btnPickOtherLesson').addEventListener('click', () => {
-      switchView('roadmap');
-    });
-    document.getElementById('btnEditBreadcrumb').addEventListener('click', () => {
-      openTomorrowModal('edit');
+    // Today Controls
+    document.getElementById('btnSwitchTopic').addEventListener('click', () => switchView('tracker'));
+    document.getElementById('btnEditBreadcrumb').addEventListener('click', () => openTomorrowModal('edit'));
+    document.getElementById('btnEditTodayTopicLink').addEventListener('click', () => {
+      const active = getActiveTopic();
+      if (active) openEditTopicModal(active.id);
     });
 
-    // Roadmap Search, Tags & Status Filter
-    document.getElementById('roadmapSearchInput').addEventListener('input', (e) => {
+    // Inline Focus Timer
+    document.getElementById('btnTimerToggle').addEventListener('click', () => {
+      if (timerInterval) stopTimer();
+      else startTimer();
+    });
+    document.getElementById('btnTimerReset').addEventListener('click', () => {
+      stopTimer();
+      timerSecondsLeft = timerMinutes * 60;
+      updateTimerUI();
+    });
+    document.getElementById('btnTimerBeep').addEventListener('click', () => {
+      state.beepEnabled = !state.beepEnabled;
+      saveState();
+      updateTimerUI();
+    });
+    document.querySelectorAll('.js-timer-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mins = Number(btn.dataset.mins);
+        startTimer(mins);
+        showToast(`${mins}-min timer started!`);
+      });
+    });
+
+    // 1-Tap Check-Ins
+    document.getElementById('btnLogFull').addEventListener('click', () => logTodaySession('full'));
+    document.getElementById('btnLogSprint').addEventListener('click', () => logTodaySession('sprint'));
+
+    // Add Custom Topic Form
+    document.getElementById('formAddTopic').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('inputNewTitle').value.trim();
+      const rawUrl = document.getElementById('inputNewUrl').value.trim();
+      const phaseId = document.getElementById('selectNewPhase').value;
+      const source = document.getElementById('selectNewSource').value;
+      if (!title) return;
+
+      const id = `c-${Date.now()}`;
+      state.customTopics.push({ id, phaseId, title, source, url: rawUrl });
+      if (rawUrl) state.topicLinks[id] = rawUrl;
+      state.lastLessonId = id;
+      saveState();
+
+      document.getElementById('inputNewTitle').value = '';
+      document.getElementById('inputNewUrl').value = '';
+      renderAll();
+      showToast('Added & pinned to Today!');
+    });
+
+    // Tracker Search & Filter
+    document.getElementById('trackerSearchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
-      renderRoadmap();
+      renderTrackerView();
     });
-    document.getElementById('roadmapStatusFilter').addEventListener('change', (e) => {
-      statusFilter = e.target.value;
-      renderRoadmap();
-    });
-    document.getElementById('topicTagsBar').addEventListener('click', (e) => {
-      const chip = e.target.closest('.js-topic-chip');
-      if (!chip) return;
-      activeTag = chip.dataset.tag;
-      renderTopicTags();
-      renderRoadmap();
-    });
-    document.getElementById('btnResetSearchFilter').addEventListener('click', () => {
-      searchQuery = '';
-      statusFilter = 'all';
-      activeTag = 'all';
-      document.getElementById('roadmapSearchInput').value = '';
-      document.getElementById('roadmapStatusFilter').value = 'all';
-      renderTopicTags();
-      renderRoadmap();
+    document.getElementById('trackerFilterSelect').addEventListener('change', (e) => {
+      trackerFilter = e.target.value;
+      renderTrackerView();
     });
 
-    // Delegated clicks (Roadmap lessons, Google Sync buttons)
+    // Tracker Checklist & Actions (Delegated)
+    document.getElementById('trackerContainer').addEventListener('change', (e) => {
+      const topicChk = e.target.closest('.js-topic-check');
+      if (topicChk) {
+        const id = topicChk.dataset.topicId;
+        if (topicChk.checked) {
+          state.mastered[id] = true;
+          showToast('Checked off ✓');
+        } else {
+          delete state.mastered[id];
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const mChk = e.target.closest('.js-milestone-check');
+      if (mChk) {
+        const pid = mChk.dataset.phaseId;
+        if (mChk.checked) {
+          state.milestones[pid] = true;
+          showToast('Milestone shipped! 🎉');
+        } else {
+          delete state.milestones[pid];
+        }
+        saveState();
+        renderTrackerView();
+      }
+    });
+
     document.addEventListener('click', (e) => {
-      const lessonCard = e.target.closest('.js-open-lesson');
-      if (lessonCard) {
-        openLessonReader(lessonCard.dataset.openLesson, 'full');
+      const pinBtn = e.target.closest('.js-pin-topic');
+      if (pinBtn) {
+        state.lastLessonId = pinBtn.dataset.pinTopic;
+        saveState();
+        renderAll();
+        showToast('Pinned as Today’s focus!');
+        return;
+      }
+
+      const editBtn = e.target.closest('.js-edit-topic');
+      if (editBtn) {
+        openEditTopicModal(editBtn.dataset.editTopic);
+        return;
+      }
+
+      const delBtn = e.target.closest('.js-del-topic');
+      if (delBtn) {
+        const id = delBtn.dataset.delTopic;
+        state.customTopics = (state.customTopics || []).filter((t) => t.id !== id);
+        delete state.mastered[id];
+        delete state.topicLinks[id];
+        saveState();
+        renderAll();
+        showToast('Custom item deleted.');
         return;
       }
 
@@ -1478,106 +1084,7 @@
       }
     });
 
-    document.addEventListener('keydown', (e) => {
-      const card = e.target.closest('.js-open-lesson');
-      if (card && (e.key === 'Enter' || e.key === ' ')) {
-        e.preventDefault();
-        openLessonReader(card.dataset.openLesson, 'full');
-      }
-    });
-
-    document.getElementById('curriculumContainer').addEventListener('change', (e) => {
-      const chk = e.target.closest('.js-milestone-toggle');
-      if (!chk) return;
-      const mId = chk.dataset.milestoneId;
-      if (chk.checked) {
-        state.milestones[mId] = true;
-        showToast('Milestone shipped! 🎉');
-      } else {
-        delete state.milestones[mId];
-      }
-      saveState();
-      renderRoadmap();
-    });
-
-    // Lesson Reader Controls
-    document.getElementById('btnCloseReader').addEventListener('click', closeLessonReader);
-    document.getElementById('btnFocusMode').addEventListener('click', () => {
-      focusMode = !focusMode;
-      document.getElementById('lessonReaderBackdrop').classList.toggle('reader-focus-active', focusMode);
-      renderReaderContent();
-    });
-    document.getElementById('btnReaderBookmark').addEventListener('click', () => {
-      if (!activeLessonId) return;
-      if (state.bookmarks[activeLessonId]) {
-        delete state.bookmarks[activeLessonId];
-        showToast('Bookmark removed');
-      } else {
-        state.bookmarks[activeLessonId] = true;
-        showToast('Lesson bookmarked!');
-      }
-      saveState();
-      renderReaderContent();
-      renderRoadmap();
-    });
-    document.getElementById('btnModeFull').addEventListener('click', () => {
-      readerMode = 'full';
-      readerStep = 0;
-      startReaderTimer(25);
-      renderReaderContent();
-    });
-    document.getElementById('btnModeTired').addEventListener('click', () => {
-      readerMode = 'tired';
-      startReaderTimer(10);
-      renderReaderContent();
-    });
-
-    // Integrated Reader Pomodoro Controls
-    document.getElementById('btnReaderTimerToggle').addEventListener('click', () => {
-      if (readerTimerInterval) stopReaderTimer();
-      else startReaderTimer();
-    });
-    document.getElementById('btnReaderTimerReset').addEventListener('click', () => {
-      stopReaderTimer();
-      readerTimerSeconds = readerTimerMinutes * 60;
-      updateReaderTimerUI();
-    });
-    document.getElementById('readerTimerPreset').addEventListener('change', (e) => {
-      startReaderTimer(Number(e.target.value));
-    });
-
-    // Chunk Prev / Next Navigation
-    document.getElementById('btnChunkPrev').addEventListener('click', () => {
-      if (readerMode === 'tired') {
-        readerMode = 'full';
-        readerStep = 0;
-        startReaderTimer(25);
-        renderReaderContent();
-      } else if (readerMode === 'launchpad') {
-        completeActiveSession('sprint');
-      } else if (readerStep > 0) {
-        readerStep--;
-        renderReaderContent();
-      }
-    });
-
-    document.getElementById('btnChunkNext').addEventListener('click', () => {
-      if (readerMode === 'tired') {
-        completeActiveSession('sprint');
-      } else if (readerMode === 'launchpad') {
-        readerMode = 'full';
-        readerStep = 1;
-        startReaderTimer(25);
-        renderReaderContent();
-      } else if (readerStep < 3) {
-        readerStep++;
-        renderReaderContent();
-      } else {
-        completeActiveSession('full');
-      }
-    });
-
-    // Tomorrow Breadcrumb Modal
+    // Tomorrow Modal
     document.querySelectorAll('.js-tomorrow-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.getElementById('inputTomorrowNote').value = btn.textContent.trim();
@@ -1585,6 +1092,7 @@
     });
     document.getElementById('btnSaveTomorrow').addEventListener('click', () => {
       state.tomorrowNote = document.getElementById('inputTomorrowNote').value.trim();
+      state.tomorrowUrl = document.getElementById('inputTomorrowUrl').value.trim();
       state.tomorrowNoteUpdatedAt = Date.now();
       saveState();
       renderTodayView();
@@ -1592,6 +1100,18 @@
       showToast('Tomorrow’s breadcrumb saved!');
     });
     document.getElementById('btnSkipTomorrow').addEventListener('click', closeTomorrowModal);
+
+    // Edit Topic Link Modal
+    document.getElementById('btnCloseEditTopic').addEventListener('click', closeEditTopicModal);
+    document.getElementById('btnCancelEditTopic').addEventListener('click', closeEditTopicModal);
+    document.getElementById('btnSaveEditTopic').addEventListener('click', () => {
+      if (!editingTopicId) return;
+      state.topicLinks[editingTopicId] = document.getElementById('inputEditTopicUrl').value.trim();
+      saveState();
+      closeEditTopicModal();
+      renderAll();
+      showToast('Study link updated!');
+    });
 
     // Google Setup Modal
     document.getElementById('btnCloseGoogleModal').addEventListener('click', closeGoogleSetupModal);
@@ -1610,13 +1130,12 @@
       handleGoogleAction();
     });
 
-    // Export / Import / Print / Reset
+    // Export / Import / Reset
     document.getElementById('btnExportJson').addEventListener('click', exportProgressJson);
     document.getElementById('inputImportJson').addEventListener('change', (e) => {
       importProgressJson(e.target.files[0]);
       e.target.value = '';
     });
-    document.getElementById('btnPrintPdf').addEventListener('click', () => window.print());
     document.getElementById('btnOpenReset').addEventListener('click', () => {
       document.getElementById('resetModal').classList.remove('hidden');
     });
@@ -1639,15 +1158,15 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!document.getElementById('tomorrowModal').classList.contains('hidden')) closeTomorrowModal();
+        else if (!document.getElementById('editTopicModal').classList.contains('hidden')) closeEditTopicModal();
         else if (!document.getElementById('googleSetupModal').classList.contains('hidden')) closeGoogleSetupModal();
         else if (!document.getElementById('resetModal').classList.contains('hidden')) document.getElementById('resetModal').classList.add('hidden');
-        else if (!document.getElementById('lessonReaderBackdrop').classList.contains('hidden')) closeLessonReader();
       }
     });
   }
 
   /* =======================================================================
-     12. PWA INSTALL & SERVICE WORKER
+     10. PWA INSTALL & SERVICE WORKER
      ======================================================================= */
   let deferredInstallPrompt = null;
 
@@ -1685,11 +1204,10 @@
     }
   }
 
-  // Export computeHabitStats for automated verification
-  window.__HANDBOOK_TEST__ = { computeHabitStats };
+  window.__TRACKER_TEST__ = { computeHabitStats };
 
-  // Boot
   applyTheme(state.theme);
+  populatePhaseSelect();
   renderAll();
   switchView('today');
   bindEvents();

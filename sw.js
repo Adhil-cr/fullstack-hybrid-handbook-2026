@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hybrid-handbook-2026-v4';
+const CACHE_NAME = 'hybrid-handbook-2026-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
