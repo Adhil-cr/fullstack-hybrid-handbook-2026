@@ -298,11 +298,12 @@ window.GoogleCloudSync = (function () {
   }
 
   function mergeHabitLog(localLog = {}, remoteLog = {}) {
+    const rank = { full: 3, sprint: 2, delivery: 1 };
     const merged = { ...localLog };
-    Object.keys(remoteLog).forEach((dateKey) => {
+    Object.keys(remoteLog || {}).forEach((dateKey) => {
       const rVal = remoteLog[dateKey];
       const lVal = merged[dateKey];
-      if (!lVal || rVal === 'full') {
+      if (!lVal || (rank[rVal] || 0) > (rank[lVal] || 0)) {
         merged[dateKey] = rVal;
       }
     });
@@ -361,6 +362,18 @@ window.GoogleCloudSync = (function () {
       ? { ...(localState.topicLinks || {}), ...(remoteState.topicLinks || {}) }
       : { ...(remoteState.topicLinks || {}), ...(localState.topicLinks || {}) };
 
+    const mergedRecall = preferRemotePrefs
+      ? { ...(localState.topicRecall || {}), ...(remoteState.topicRecall || {}) }
+      : { ...(remoteState.topicRecall || {}), ...(localState.topicRecall || {}) };
+
+    const mergedGears = preferRemotePrefs
+      ? { ...(localState.dayGearByDate || {}), ...(remoteState.dayGearByDate || {}) }
+      : { ...(remoteState.dayGearByDate || {}), ...(localState.dayGearByDate || {}) };
+
+    const localCoding = localState.codingLog || localState.habitLog || {};
+    const remoteCoding = remoteState.codingLog || remoteState.habitLog || {};
+    const mergedCoding = mergeHabitLog(localCoding, remoteCoding);
+
     return {
       mastered: mergeMapUnion(localState.mastered, remoteState.mastered),
       milestones: mergeMapUnion(localState.milestones, remoteState.milestones),
@@ -370,10 +383,14 @@ window.GoogleCloudSync = (function () {
       hiddenTopics: mergeMapUnion(localState.hiddenTopics, remoteState.hiddenTopics),
       customTopics: mergeCustomTopics(localState.customTopics, remoteState.customTopics),
       topicLinks: mergedLinks,
+      topicRecall: mergedRecall,
+      dayGearByDate: mergedGears,
       sessionHistory: mergeSessionHistory(localState.sessionHistory, remoteState.sessionHistory),
       notes: mergedNotes,
       noteUpdatedAt: mergedNoteTs,
-      habitLog: mergeHabitLog(localState.habitLog, remoteState.habitLog),
+      codingLog: mergedCoding,
+      workoutLog: mergeHabitLog(localState.workoutLog, remoteState.workoutLog),
+      habitLog: mergedCoding,
       habitStartDate: localState.habitStartDate && remoteState.habitStartDate
         ? (localState.habitStartDate < remoteState.habitStartDate ? localState.habitStartDate : remoteState.habitStartDate)
         : (localState.habitStartDate || remoteState.habitStartDate),

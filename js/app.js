@@ -1,19 +1,39 @@
 /* =========================================================================
-   Full-Stack Consistency & Study Tracker (2026)
-   Today Mission + Simple Checklist + 66-Day Never-Miss-Twice + Google Sync
+   Cadence — 66-Day System
+   3-Gear Day Switcher + Dual-Track (Coding & Workout) + Pocket Mode + Sync
    ========================================================================= */
 
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'hybrid_handbook_2026_v5';
-  const LEGACY_KEYS = ['hybrid_handbook_2026_v4', 'hybrid_handbook_2026_v3', 'hybrid_handbook_2026_v2'];
+  const STORAGE_KEY = 'cadence_2026_v6';
+  const LEGACY_KEYS = [
+    'hybrid_handbook_2026_v5',
+    'hybrid_handbook_2026_v4',
+    'hybrid_handbook_2026_v3',
+    'hybrid_handbook_2026_v2'
+  ];
+  const TIMER_STORAGE_KEY = 'cadence_timer_v2';
 
   const { PHASES, TOPICS } = window.HANDBOOK_DATA;
   const GoogleSync = window.GoogleCloudSync;
 
   /* =======================================================================
-     1. DATE & "NEVER MISS TWICE" HABIT ENGINE
+     1. INLINE LUCIDE-STYLE SVG ICONS (2px STROKE, ZERO EMOJIS)
+     ======================================================================= */
+  const ICONS = {
+    sun: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+    moon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    volOn: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    volOff: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
+    ext: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+    link: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    target: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+    trash: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+  };
+
+  /* =======================================================================
+     2. DATE & DUAL-TRACK "NEVER MISS TWICE" HABIT ENGINE
      ======================================================================= */
   function toDateKey(dateObj) {
     const y = dateObj.getFullYear();
@@ -37,10 +57,16 @@
     return toDateKey(new Date());
   }
 
+  /**
+   * Computes Never-Miss-Twice streak & Grace Shield status.
+   * For Workout track: 'delivery' (D) acts as a protected rest day
+   * that preserves the streak without triggering a miss.
+   */
   function computeHabitStats(habitLog, startDateKey, todayKey) {
     const log = habitLog || {};
     const start = startDateKey || todayKey;
-    const todayDone = Boolean(log[todayKey]);
+    const isProtected = (val) => val === 'full' || val === 'sprint' || val === 'delivery';
+    const todayDone = isProtected(log[todayKey]);
 
     let currentStreak = 0;
     let consecutiveMisses = 0;
@@ -51,11 +77,11 @@
     if (!todayDone) {
       const yesterday = addDays(todayKey, -1);
       if (yesterday >= start) {
-        if (log[yesterday]) {
+        if (isProtected(log[yesterday])) {
           cursor = yesterday;
         } else {
           const twoDaysAgo = addDays(todayKey, -2);
-          if (twoDaysAgo >= start && log[twoDaysAgo]) {
+          if (twoDaysAgo >= start && isProtected(log[twoDaysAgo])) {
             graceActiveToday = true;
             graceShieldsInStreak = 1;
             consecutiveMisses = 1;
@@ -70,7 +96,7 @@
     }
 
     while (cursor && cursor >= start) {
-      if (log[cursor]) {
+      if (isProtected(log[cursor])) {
         currentStreak += 1;
         consecutiveMisses = 0;
       } else {
@@ -91,7 +117,7 @@
     const spanEnd = todayKey >= start ? todayKey : start;
     let scan = start;
     while (scan <= spanEnd) {
-      if (log[scan]) {
+      if (isProtected(log[scan])) {
         run += 1;
         runMisses = 0;
         if (run > bestStreak) bestStreak = run;
@@ -106,6 +132,7 @@
     const values = Object.values(log);
     const fullCount = values.filter((v) => v === 'full').length;
     const sprintCount = values.filter((v) => v === 'sprint').length;
+    const deliveryCount = values.filter((v) => v === 'delivery').length;
 
     return {
       currentStreak,
@@ -115,12 +142,13 @@
       todayState: log[todayKey] || 'pending',
       fullCount,
       sprintCount,
-      totalDaysDone: fullCount + sprintCount
+      deliveryCount,
+      totalDaysDone: fullCount + sprintCount + deliveryCount
     };
   }
 
   /* =======================================================================
-     2. STATE MANAGEMENT
+     3. STATE MANAGEMENT & MIGRATION
      ======================================================================= */
   function getPreferredTheme() {
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -134,11 +162,15 @@
     return {
       mastered: {},
       milestones: {},
-      customTopics: [],         // [{ id, phaseId, title, source, url }]
-      topicLinks: {},           // { topicId: "https://..." }
-      hiddenTopics: {},         // { topicId: true }
-      sessionHistory: [],       // [{ id, date, type, topicTitle, note, ts }]
-      habitLog: {},             // { "YYYY-MM-DD": "full" | "sprint" }
+      customTopics: [],
+      topicLinks: {},
+      topicRecall: {},
+      hiddenTopics: {},
+      dayGearByDate: {},        // { "YYYY-MM-DD": "normal" | "delivery" | "sunday" }
+      sessionHistory: [],       // [{ id, date, track, type, durationMins, topicTitle, note, ts }]
+      codingLog: {},            // { "YYYY-MM-DD": "full" | "sprint" }
+      workoutLog: {},           // { "YYYY-MM-DD": "full" | "sprint" | "delivery" }
+      habitLog: {},             // Legacy mirror of codingLog
       habitStartDate: today,
       tomorrowNote: '',
       tomorrowUrl: '',
@@ -154,13 +186,21 @@
 
   function normalizeState(parsed) {
     const def = getDefaultState();
-    const habitLog = parsed.habitLog && typeof parsed.habitLog === 'object' ? { ...parsed.habitLog } : {};
-    if (Object.keys(habitLog).length === 0 && Array.isArray(parsed.activeDates)) {
+    const codingLog =
+      parsed.codingLog && typeof parsed.codingLog === 'object'
+        ? { ...parsed.codingLog }
+        : parsed.habitLog && typeof parsed.habitLog === 'object'
+        ? { ...parsed.habitLog }
+        : {};
+
+    if (Object.keys(codingLog).length === 0 && Array.isArray(parsed.activeDates)) {
       parsed.activeDates.forEach((d) => {
-        if (typeof d === 'string') habitLog[d] = 'sprint';
+        if (typeof d === 'string') codingLog[d] = 'sprint';
       });
     }
-    const allDates = Object.keys(habitLog).sort();
+
+    const workoutLog = parsed.workoutLog && typeof parsed.workoutLog === 'object' ? { ...parsed.workoutLog } : {};
+    const allDates = Array.from(new Set([...Object.keys(codingLog), ...Object.keys(workoutLog)])).sort();
     const inferredStart = allDates.length ? allDates[0] : def.habitStartDate;
 
     return {
@@ -168,14 +208,18 @@
       milestones: parsed.milestones || {},
       customTopics: Array.isArray(parsed.customTopics) ? parsed.customTopics : [],
       topicLinks: parsed.topicLinks && typeof parsed.topicLinks === 'object' ? parsed.topicLinks : {},
+      topicRecall: parsed.topicRecall && typeof parsed.topicRecall === 'object' ? parsed.topicRecall : {},
       hiddenTopics: parsed.hiddenTopics || {},
+      dayGearByDate: parsed.dayGearByDate && typeof parsed.dayGearByDate === 'object' ? parsed.dayGearByDate : {},
       sessionHistory: Array.isArray(parsed.sessionHistory) ? parsed.sessionHistory : [],
-      habitLog,
+      codingLog,
+      workoutLog,
+      habitLog: codingLog,
       habitStartDate: parsed.habitStartDate || inferredStart,
       tomorrowNote: typeof parsed.tomorrowNote === 'string' ? parsed.tomorrowNote : '',
       tomorrowUrl: typeof parsed.tomorrowUrl === 'string' ? parsed.tomorrowUrl : '',
       tomorrowNoteUpdatedAt: Number(parsed.tomorrowNoteUpdatedAt) || 0,
-      activeDates: Array.isArray(parsed.activeDates) ? parsed.activeDates : allDates,
+      activeDates: Array.isArray(parsed.activeDates) ? parsed.activeDates : Object.keys(codingLog).sort(),
       timerSessions: Number(parsed.timerSessions) || 0,
       beepEnabled: parsed.beepEnabled !== false,
       theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : def.theme,
@@ -204,10 +248,13 @@
   let state = loadState();
   let currentView = 'today';
   let searchQuery = '';
-  let trackerFilter = 'all';
+  let statusFilter = 'pending'; // 'pending' | 'done' | 'all'
+  let sourceFilter = 'all';
+  let gridMode = 'both';        // 'both' | 'coding' | 'workout'
   let editingTopicId = null;
 
   function saveState({ skipCloud = false } = {}) {
+    state.habitLog = state.codingLog;
     state.updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -227,7 +274,7 @@
   }
 
   /* =======================================================================
-     3. UTILITIES
+     4. UTILITIES
      ======================================================================= */
   function escapeHtml(str) {
     return String(str)
@@ -256,12 +303,14 @@
     const starter = TOPICS.filter((t) => !state.hiddenTopics[t.id]).map((t) => ({
       ...t,
       isCustom: false,
-      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : t.url
+      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : t.url,
+      recall: state.topicRecall[t.id] || ''
     }));
     const custom = (state.customTopics || []).map((t) => ({
       ...t,
       isCustom: true,
-      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : (t.url || '')
+      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : (t.url || ''),
+      recall: state.topicRecall[t.id] || ''
     }));
     return [...starter, ...custom];
   }
@@ -277,9 +326,9 @@
     const next = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#141414' : '#FAF3E1');
-    const icon = document.getElementById('themeIcon');
-    if (icon) icon.textContent = next === 'dark' ? '☀️' : '🌙';
+    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#121212' : '#FAF3E1');
+    const wrap = document.getElementById('themeIconWrap');
+    if (wrap) wrap.innerHTML = next === 'dark' ? ICONS.sun : ICONS.moon;
   }
 
   function toggleTheme() {
@@ -318,7 +367,7 @@
       }
       if (btnEl) {
         const orig = btnEl.textContent;
-        btnEl.textContent = 'Copied ✓';
+        btnEl.textContent = 'Copied';
         setTimeout(() => { btnEl.textContent = orig; }, 1400);
       }
       showToast('Copied!');
@@ -348,132 +397,81 @@
   }
 
   /* =======================================================================
-     4. GOOGLE LOGIN & CLOUD SYNC UI
+     5. 3-GEAR DAY SYSTEM
      ======================================================================= */
-  function renderGoogleSyncUI(status) {
-    const dot = document.getElementById('navGoogleDot');
-    const label = document.getElementById('navGoogleLabel');
-    const panel = document.getElementById('habitGooglePanel');
-
-    let statusText = 'Google Login';
-    let dotClass = 'bg-amber-500';
-    if (status.signedIn && status.syncStatus === 'synced') {
-      statusText = status.profile ? status.profile.name.split(' ')[0] : 'Synced';
-      dotClass = 'bg-emerald-500';
-    } else if (status.syncStatus === 'syncing') {
-      statusText = 'Syncing...';
-      dotClass = 'bg-sky-500';
-    } else if (status.profile && !status.signedIn) {
-      statusText = 'Reconnect';
-      dotClass = 'bg-amber-500';
-    } else if (status.syncStatus === 'error') {
-      statusText = 'Sync Err';
-      dotClass = 'bg-red-500';
+  const GEAR_META = {
+    normal: {
+      defaultMins: 45,
+      hint: 'Mon-Sat Normal: 5:40 PM 20m Workout + 6:45 PM 45-75m Coding',
+      primaryLabel: 'Log Full Session',
+      primaryType: 'full',
+      altLabel: 'Or log 10m Sprint',
+      altType: 'sprint'
+    },
+    delivery: {
+      defaultMins: 10,
+      hint: 'Delivery Day (Home 8:00 PM): Workout Rest "D" + 10m Coding Sprint',
+      primaryLabel: 'Log 10m Sprint',
+      primaryType: 'sprint',
+      altLabel: 'Or log Full Session',
+      altType: 'full'
+    },
+    sunday: {
+      defaultMins: 5,
+      hint: 'Sunday Shift (9 AM-10 PM): Workout Rest "D" + 5m Pocket Review',
+      primaryLabel: 'Log 5m Pocket Review',
+      primaryType: 'sprint',
+      altLabel: 'Or log 10m Sprint',
+      altType: 'sprint'
     }
+  };
 
-    if (dot) dot.className = `w-2 h-2 rounded-full ${dotClass} shrink-0`;
-    if (label) label.textContent = statusText;
-    if (!panel) return;
+  function getTodayGear() {
+    const todayKey = getTodayKey();
+    if (state.dayGearByDate && state.dayGearByDate[todayKey]) {
+      return state.dayGearByDate[todayKey];
+    }
+    return new Date().getDay() === 0 ? 'sunday' : 'normal';
+  }
 
-    if (status.profile) {
-      const avatar = status.profile.picture
-        ? `<img src="${escapeHtml(status.profile.picture)}" alt="" class="w-10 h-10 rounded border-2 nb-border shrink-0" referrerpolicy="no-referrer" />`
-        : `<div class="w-10 h-10 rounded nb-cta flex items-center justify-center font-display font-bold text-sm shrink-0">${escapeHtml((status.profile.name || 'G')[0].toUpperCase())}</div>`;
-
-      panel.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            ${avatar}
-            <div class="min-w-0">
-              <p class="font-display font-bold text-sm truncate">${escapeHtml(status.profile.name)}</p>
-              <p class="font-mono text-xs nb-muted truncate">${escapeHtml(status.profile.email || '')}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" class="js-google-action min-h-[40px] px-3 rounded nb-cta nb-press font-mono text-xs font-bold cursor-pointer">
-              ${status.signedIn ? '☁ Sync Now' : '↻ Reconnect Google'}
-            </button>
-            <button type="button" class="js-google-signout min-h-[40px] px-3 rounded nb-card font-mono text-xs font-bold cursor-pointer">
-              Sign Out
-            </button>
-          </div>
-        </div>
-      `;
-    } else {
-      panel.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p class="font-display font-bold text-sm">
-              ${status.configured ? 'Sign in with Google to sync across phone & desktop' : 'Google Client ID needed'}
-            </p>
-            <p class="font-mono text-xs nb-muted mt-0.5">
-              Saves your 66-day habit grid, custom links, and breadcrumbs privately in Google Drive.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" class="js-google-action min-h-[44px] px-4 rounded nb-cta nb-hard-sm nb-press font-mono text-xs font-bold cursor-pointer">
-              G Sign in with Google
-            </button>
-            <button type="button" class="js-google-setup min-h-[44px] px-3 rounded nb-card font-mono text-xs font-bold cursor-pointer">
-              Client ID
-            </button>
-          </div>
-        </div>
-      `;
+  function syncWorkoutForGear(gear) {
+    const todayKey = getTodayKey();
+    if (gear === 'delivery' || gear === 'sunday') {
+      if (!state.workoutLog[todayKey]) {
+        state.workoutLog[todayKey] = 'delivery';
+        saveState();
+      }
+    } else if (state.workoutLog[todayKey] === 'delivery') {
+      delete state.workoutLog[todayKey];
+      saveState();
     }
   }
 
-  async function handleGoogleAction() {
-    if (!GoogleSync) return;
-    const status = GoogleSync.getStatus();
-    if (!status.configured) {
-      openGoogleSetupModal();
-      return;
+  function setTodayGear(gear) {
+    if (!GEAR_META[gear]) return;
+    const todayKey = getTodayKey();
+    state.dayGearByDate[todayKey] = gear;
+    syncWorkoutForGear(gear);
+    if (!timerInterval) {
+      timerMinutes = GEAR_META[gear].defaultMins;
+      timerSecondsLeft = timerMinutes * 60;
+      timerEndAt = null;
+      saveTimerState();
     }
-
-    if (status.signedIn) {
-      showToast('Syncing with Google Drive...');
-      const merged = await GoogleSync.syncNow(state, (m) => applyMergedCloudState(m));
-      if (merged) showToast('Synced to Google Drive!');
-      return;
-    }
-
-    try {
-      showToast('Opening Google Sign-In...');
-      await GoogleSync.signIn({
-        prompt: status.profile ? '' : 'consent',
-        localState: state,
-        onSynced: (merged, profile) => {
-          applyMergedCloudState(merged);
-          showToast(`Signed in as ${profile.name} — synced!`);
-        }
-      });
-    } catch (err) {
-      const msg = err && err.message ? err.message : 'Sign-in cancelled';
-      if (msg === 'NO_CLIENT_ID') openGoogleSetupModal();
-      else if (msg === 'GIS_NOT_LOADED') showToast('Google Sign-In script unavailable offline.');
-      else showToast(`Google Login: ${msg}`);
-    }
-  }
-
-  function openGoogleSetupModal() {
-    document.getElementById('currentOriginDisplay').value = window.location.origin;
-    if (GoogleSync) document.getElementById('inputGoogleClientId').value = GoogleSync.getClientId();
-    document.getElementById('googleSetupModal').classList.remove('hidden');
-  }
-
-  function closeGoogleSetupModal() {
-    document.getElementById('googleSetupModal').classList.add('hidden');
+    saveState();
+    renderTodayView();
   }
 
   /* =======================================================================
-     5. NAVIGATION & INLINE TIMER
+     6. TIMERS (CONTEXT-AWARE CODING TIMER + 20M WORKOUT COUNTDOWN)
      ======================================================================= */
-  const TIMER_STORAGE_KEY = 'hybrid_handbook_timer_v1';
-  let timerMinutes = 25;
-  let timerSecondsLeft = 25 * 60;
+  let timerMinutes = GEAR_META[getTodayGear()].defaultMins;
+  let timerSecondsLeft = timerMinutes * 60;
   let timerEndAt = null;
   let timerInterval = null;
+
+  let workoutSecondsLeft = 20 * 60;
+  let workoutInterval = null;
 
   function saveTimerState() {
     try {
@@ -484,7 +482,7 @@
         endAt: timerEndAt
       }));
     } catch {
-      // Ignore storage errors
+      // Ignore storage quota
     }
   }
 
@@ -494,7 +492,7 @@
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (!saved || typeof saved !== 'object') return;
-      timerMinutes = Number(saved.presetMins) || 25;
+      timerMinutes = Number(saved.presetMins) || GEAR_META[getTodayGear()].defaultMins;
       if (saved.running && saved.endAt) {
         const diff = Math.ceil((Number(saved.endAt) - Date.now()) / 1000);
         if (diff > 0) {
@@ -511,7 +509,7 @@
         timerEndAt = null;
       }
     } catch {
-      // Ignore corrupt timer storage
+      // Ignore corrupt timer
     }
   }
 
@@ -520,14 +518,21 @@
     const s = String(timerSecondsLeft % 60).padStart(2, '0');
     document.getElementById('timerClock').textContent = `${m}:${s}`;
     document.getElementById('btnTimerToggle').textContent = timerInterval ? 'Pause' : 'Start';
-    document.getElementById('btnTimerBeep').textContent = state.beepEnabled ? '🔊 Beep' : '🔇 Muted';
+    document.getElementById('timerBeepIconWrap').innerHTML = state.beepEnabled ? ICONS.volOn : ICONS.volOff;
 
     document.querySelectorAll('.js-timer-preset').forEach((btn) => {
       const mins = Number(btn.dataset.mins);
       btn.className = mins === timerMinutes
-        ? 'js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer'
-        : 'js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer';
+        ? 'js-timer-preset px-2.5 py-1 rounded border-2 nb-cta font-mono text-[11px] font-bold cursor-pointer'
+        : 'js-timer-preset px-2.5 py-1 rounded border-2 nb-border nb-page font-mono text-[11px] font-bold cursor-pointer';
     });
+
+    const wM = String(Math.floor(workoutSecondsLeft / 60)).padStart(2, '0');
+    const wS = String(workoutSecondsLeft % 60).padStart(2, '0');
+    const wBtn = document.getElementById('btnWorkoutTimerToggle');
+    if (wBtn) {
+      wBtn.textContent = workoutInterval ? `Pause ${wM}:${wS}` : `${wM}:${wS} Timer`;
+    }
   }
 
   function stopTimer() {
@@ -555,7 +560,7 @@
         state.timerSessions += 1;
         saveState();
         playCompletionBeep();
-        showToast('Timer complete! Tap "Done Full Session" or "10-Min Sprint" to log today.');
+        showToast('Focus timer finished! Log your session below.');
         timerSecondsLeft = timerMinutes * 60;
         saveTimerState();
         updateTimerUI();
@@ -576,6 +581,144 @@
     runTimerTick();
   }
 
+  function toggleWorkoutTimer() {
+    if (workoutInterval) {
+      clearInterval(workoutInterval);
+      workoutInterval = null;
+      updateTimerUI();
+      return;
+    }
+    workoutInterval = setInterval(() => {
+      workoutSecondsLeft--;
+      updateTimerUI();
+      if (workoutSecondsLeft <= 0) {
+        clearInterval(workoutInterval);
+        workoutInterval = null;
+        workoutSecondsLeft = 20 * 60;
+        playCompletionBeep();
+        showToast('20m Workout complete! Tap Done 20m Workout.');
+        updateTimerUI();
+      }
+    }, 1000);
+    updateTimerUI();
+  }
+
+  /* =======================================================================
+     7. GOOGLE LOGIN & SETTINGS SYNC UI
+     ======================================================================= */
+  function renderGoogleSyncUI(status) {
+    const dot = document.getElementById('navGoogleDot');
+    const label = document.getElementById('navGoogleLabel');
+    const panel = document.getElementById('settingsGooglePanel');
+
+    let statusText = 'Local';
+    let dotClass = 'bg-amber-500';
+    if (status.signedIn && status.syncStatus === 'synced') {
+      statusText = 'Synced';
+      dotClass = 'bg-emerald-500';
+    } else if (status.syncStatus === 'syncing') {
+      statusText = 'Syncing';
+      dotClass = 'bg-sky-500';
+    } else if (status.profile && !status.signedIn) {
+      statusText = 'Reconnect';
+      dotClass = 'bg-amber-500';
+    } else if (status.syncStatus === 'error') {
+      statusText = 'Sync Err';
+      dotClass = 'bg-red-500';
+    }
+
+    if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${dotClass} shrink-0`;
+    if (label) label.textContent = statusText;
+    if (!panel) return;
+
+    if (status.profile) {
+      const avatar = status.profile.picture
+        ? `<img src="${escapeHtml(status.profile.picture)}" alt="" class="w-10 h-10 rounded border-2 nb-border shrink-0" referrerpolicy="no-referrer" />`
+        : `<div class="w-10 h-10 rounded nb-cta flex items-center justify-center font-display font-bold text-sm shrink-0">${escapeHtml((status.profile.name || 'G')[0].toUpperCase())}</div>`;
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            ${avatar}
+            <div class="min-w-0">
+              <p class="font-display font-bold text-sm truncate">${escapeHtml(status.profile.name)}</p>
+              <p class="font-mono text-xs nb-muted truncate">${escapeHtml(status.profile.email || '')}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="js-google-action min-h-[40px] px-3 rounded nb-cta font-mono text-xs font-bold cursor-pointer">
+              ${status.signedIn ? 'Sync Now' : 'Reconnect'}
+            </button>
+            <button type="button" class="js-google-signout min-h-[40px] px-3 rounded nb-card font-mono text-xs font-bold cursor-pointer">
+              Sign Out
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      panel.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="font-display font-bold text-sm">Google Drive Sync</p>
+            <p class="font-mono text-xs nb-muted mt-0.5">Save your 66-day dual grids, recall notes, and custom links privately.</p>
+          </div>
+          <button type="button" class="js-google-action min-h-[42px] px-4 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer shrink-0">
+            Sign in with Google
+          </button>
+        </div>
+      `;
+    }
+  }
+
+  async function handleGoogleAction() {
+    if (!GoogleSync) return;
+    const status = GoogleSync.getStatus();
+    if (!status.configured) {
+      openSettingsModal();
+      showToast('Paste your Google Client ID in Settings first.');
+      return;
+    }
+
+    if (status.signedIn) {
+      showToast('Syncing with Google Drive...');
+      const merged = await GoogleSync.syncNow(state, (m) => applyMergedCloudState(m));
+      if (merged) showToast('Synced to Google Drive!');
+      return;
+    }
+
+    try {
+      showToast('Opening Google Sign-In...');
+      await GoogleSync.signIn({
+        prompt: status.profile ? '' : 'consent',
+        localState: state,
+        onSynced: (merged, profile) => {
+          applyMergedCloudState(merged);
+          showToast(`Signed in as ${profile.name}`);
+        }
+      });
+    } catch (err) {
+      const msg = err && err.message ? err.message : 'Sign-in cancelled';
+      if (msg === 'NO_CLIENT_ID') openSettingsModal();
+      else if (msg === 'GIS_NOT_LOADED') showToast('Google Sign-In unavailable offline.');
+      else showToast(`Google Login: ${msg}`);
+    }
+  }
+
+  function openSettingsModal() {
+    if (GoogleSync) {
+      document.getElementById('inputGoogleClientId').value = GoogleSync.getClientId();
+      renderGoogleSyncUI(GoogleSync.getStatus());
+    }
+    document.getElementById('settingsModal').classList.remove('hidden');
+  }
+
+  function closeSettingsModal() {
+    document.getElementById('settingsModal').classList.add('hidden');
+  }
+
+  /* =======================================================================
+     8. NAVIGATION & TODAY VIEW
+     ======================================================================= */
   function switchView(viewName) {
     currentView = viewName;
     ['today', 'tracker', 'habit'].forEach((v) => {
@@ -591,7 +734,7 @@
     });
 
     document.querySelectorAll('.js-mobile-nav').forEach((btn) => {
-      btn.classList.toggle('nb-cta', btn.dataset.view === viewName);
+      btn.classList.toggle('nb-accent-text', btn.dataset.view === viewName);
     });
 
     if (viewName === 'tracker') renderTrackerView();
@@ -599,50 +742,59 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* =======================================================================
-     6. TODAY VIEW
-     ======================================================================= */
   function renderTodayView() {
     const todayKey = getTodayKey();
-    const stats = computeHabitStats(state.habitLog, state.habitStartDate, todayKey);
+    const gear = getTodayGear();
+    syncWorkoutForGear(gear);
+
+    const codingStats = computeHabitStats(state.codingLog, state.habitStartDate, todayKey);
+    const workoutStats = computeHabitStats(state.workoutLog, state.habitStartDate, todayKey);
     const allTopics = getAllTopics();
     const active = getActiveTopic();
     const doneCount = allTopics.filter((t) => state.mastered[t.id]).length;
 
-    document.getElementById('navStreakPill').textContent = `🔥 ${stats.currentStreak}d`;
-    document.getElementById('todayDateLabel').textContent = todayKey;
+    // Minimal Top Strip
+    document.getElementById('stripDate').textContent = todayKey;
+    document.getElementById('stripTopics').textContent = `Topics ${doneCount}/${allTopics.length}`;
+    document.getElementById('stripCodingStreak').textContent = `Code ${codingStats.currentStreak}d`;
+    document.getElementById('stripWorkoutStreak').textContent = `Workout ${workoutStats.currentStreak}d`;
 
-    const shieldEl = document.getElementById('todayShieldBanner');
-    if (stats.graceActiveToday) {
-      shieldEl.className = 'px-2.5 py-1 rounded font-mono text-[11px] font-bold nb-warning-tint';
-      shieldEl.textContent = `🛡️ Grace Shield Active — Log today to save ${stats.currentStreak}d streak`;
-    } else if (stats.currentStreak > 0) {
-      shieldEl.className = 'px-2.5 py-1 rounded font-mono text-[11px] font-bold nb-success-tint';
-      shieldEl.textContent = `🔥 ${stats.currentStreak}-Day Streak • Never Miss Twice`;
+    const shieldTag = document.getElementById('stripShieldTag');
+    if (codingStats.graceActiveToday || workoutStats.graceActiveToday) {
+      shieldTag.classList.remove('hidden');
+      shieldTag.textContent = 'Grace Shield Active';
     } else {
-      shieldEl.className = 'px-2.5 py-1 rounded font-mono text-[11px] font-bold nb-elevated';
-      shieldEl.textContent = '🛡️ Never Miss Twice Ready';
+      shieldTag.classList.add('hidden');
     }
 
-    // Breadcrumb + Optional Link
+    // 3-Gear Switcher
+    document.querySelectorAll('.js-gear-btn').forEach((btn) => {
+      const isActive = btn.dataset.gear === gear;
+      btn.className = isActive
+        ? 'js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold nb-cta cursor-pointer transition-colors text-center'
+        : 'js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold nb-elevated cursor-pointer transition-colors text-center';
+    });
+    const meta = GEAR_META[gear];
+    document.getElementById('gearScheduleHint').textContent = meta.hint;
+
+    // Breadcrumb Single-Row Bar
     document.getElementById('todayBreadcrumbText').textContent =
       state.tomorrowNote && state.tomorrowNote.trim()
         ? state.tomorrowNote.trim()
-        : 'No breadcrumb yet — log a session today to leave yourself a 1-line starting cue.';
+        : 'No breadcrumb yet — finish today to leave a starting cue.';
 
-    const bcLinkWrap = document.getElementById('todayBreadcrumbLinkWrap');
-    const bcLinkEl = document.getElementById('todayBreadcrumbLink');
+    const bcLink = document.getElementById('todayBreadcrumbLink');
     const cleanBcUrl = safeUrl(state.tomorrowUrl);
     if (cleanBcUrl) {
-      bcLinkEl.href = cleanBcUrl;
-      bcLinkWrap.classList.remove('hidden');
+      bcLink.href = cleanBcUrl;
+      bcLink.classList.remove('hidden');
     } else {
-      bcLinkWrap.classList.add('hidden');
+      bcLink.classList.add('hidden');
     }
 
-    // Active Topic Card
+    // Active Coding Topic + Pocket Recall Card
     if (active) {
-      const phase = PHASES.find((p) => p.id === active.phaseId) || { badge: 'CUSTOM', title: 'Custom' };
+      const phase = PHASES.find((p) => p.id === active.phaseId) || { badge: 'CUSTOM' };
       document.getElementById('todayPhaseBadge').textContent = phase.badge;
       document.getElementById('todaySourceBadge').textContent = active.source || 'Study';
       document.getElementById('todayTopicTitle').textContent = active.title;
@@ -657,25 +809,71 @@
       } else {
         linkEl.classList.add('hidden');
       }
+
+      const pocketCard = document.getElementById('pocketReviewCard');
+      const showPocket = gear === 'delivery' || gear === 'sunday';
+      pocketCard.classList.toggle('hidden', !showPocket);
+      if (showPocket) {
+        const recallText = active.recall && active.recall.trim()
+          ? active.recall.trim()
+          : 'Recall 2 key concepts from this topic before opening docs.';
+        document.getElementById('pocketRecallDisplay').textContent = recallText;
+        document.getElementById('inputPocketRecall').value = active.recall || '';
+      }
     }
 
-    document.getElementById('todayStatDone').textContent = `${doneCount} / ${allTopics.length}`;
-    document.getElementById('todayStatHabitDays').textContent = `${stats.totalDaysDone} / 66`;
-    document.getElementById('todayStatState').textContent =
-      stats.todayState === 'full'
-        ? 'Full Done ✓'
-        : stats.todayState === 'sprint'
-        ? 'Sprint ⚡'
-        : 'Pending';
+    // Context-aware Coding CTA
+    document.getElementById('btnPrimaryCodingLog').textContent = meta.primaryLabel;
+    document.getElementById('btnAltCodingLog').textContent = meta.altLabel;
+
+    const codingToday = state.codingLog[todayKey];
+    const doneNoteEl = document.getElementById('todayCodingDoneNote');
+    if (codingToday) {
+      doneNoteEl.classList.remove('hidden');
+      doneNoteEl.textContent = codingToday === 'full' ? 'Today logged: Full Session' : 'Today logged: Sprint';
+    } else {
+      doneNoteEl.classList.add('hidden');
+    }
+
+    // Today's Workout Strip
+    const workoutToday = state.workoutLog[todayKey];
+    const wBadge = document.getElementById('workoutStatusBadge');
+    const wNormal = document.getElementById('workoutNormalActions');
+    const wDeliv = document.getElementById('workoutDeliveryInfo');
+
+    if (gear === 'delivery' || gear === 'sunday') {
+      wNormal.classList.add('hidden');
+      wDeliv.classList.remove('hidden');
+      if (workoutToday === 'full' || workoutToday === 'sprint') {
+        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-success-tint';
+        wBadge.textContent = workoutToday === 'full' ? '20m Done' : '5m Reset';
+      } else {
+        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-ink-panel';
+        wBadge.textContent = 'Rest (D)';
+      }
+    } else {
+      wNormal.classList.remove('hidden');
+      wDeliv.classList.add('hidden');
+      if (workoutToday === 'full') {
+        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-success-tint';
+        wBadge.textContent = '20m Done';
+      } else if (workoutToday === 'sprint') {
+        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-accent-tint';
+        wBadge.textContent = '5m Reset';
+      } else {
+        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-elevated';
+        wBadge.textContent = 'Pending';
+      }
+    }
 
     updateTimerUI();
   }
 
-  function logTodaySession(type) {
+  function logCodingSession(type) {
     const todayKey = getTodayKey();
-    const existing = state.habitLog[todayKey];
+    const existing = state.codingLog[todayKey];
     if (type === 'full' || !existing) {
-      state.habitLog[todayKey] = type;
+      state.codingLog[todayKey] = type;
     }
     if (!state.activeDates.includes(todayKey)) {
       state.activeDates.push(todayKey);
@@ -691,19 +889,19 @@
       if (next) state.lastLessonId = next.id;
     }
 
-    const elapsedMins = Math.max(
-      type === 'full' ? 45 : 10,
-      Math.round((timerMinutes * 60 - timerSecondsLeft) / 60)
-    );
+    const gear = getTodayGear();
+    const defaultMin = type === 'full' ? 45 : gear === 'sunday' ? 5 : 10;
+    const elapsedMins = Math.max(defaultMin, Math.round((timerMinutes * 60 - timerSecondsLeft) / 60));
 
     state.sessionHistory = [
       {
-        id: `${todayKey}-${Date.now()}`,
+        id: `code-${todayKey}-${Date.now()}`,
         date: todayKey,
+        track: 'coding',
         type,
         durationMins: elapsedMins,
         topicId: active ? active.id : '',
-        topicTitle: active ? active.title : 'Study Session',
+        topicTitle: active ? active.title : 'Coding Session',
         note: '',
         ts: Date.now()
       },
@@ -718,8 +916,37 @@
     openTomorrowModal(type);
   }
 
+  function logWorkoutSession(type) {
+    const todayKey = getTodayKey();
+    state.workoutLog[todayKey] = type;
+
+    if (workoutInterval) {
+      clearInterval(workoutInterval);
+      workoutInterval = null;
+      workoutSecondsLeft = 20 * 60;
+    }
+
+    state.sessionHistory = [
+      {
+        id: `work-${todayKey}-${Date.now()}`,
+        date: todayKey,
+        track: 'workout',
+        type,
+        durationMins: type === 'full' ? 20 : 5,
+        topicTitle: type === 'full' ? '20m Workout' : '5m Floor Reset',
+        note: '',
+        ts: Date.now()
+      },
+      ...(state.sessionHistory || [])
+    ].slice(0, 30);
+
+    saveState();
+    renderAll();
+    showToast(type === 'full' ? '20m Workout logged!' : '5m Floor Reset logged!');
+  }
+
   /* =======================================================================
-     7. TRACKER VIEW (LIGHTWEIGHT CHECKLIST + CUSTOM LINKS)
+     9. TRACKER VIEW (COLLAPSED ADD FORM + CLEAN FILTERS)
      ======================================================================= */
   function populatePhaseSelect() {
     const sel = document.getElementById('selectNewPhase');
@@ -729,23 +956,29 @@
 
   function topicMatches(topic, q) {
     const done = Boolean(state.mastered[topic.id]);
-    if (trackerFilter === 'done' && !done) return false;
-    if (trackerFilter === 'pending' && done) return false;
-    if (['YouTube', 'Odin Project', 'W3Schools', 'Docs', 'Project'].includes(trackerFilter) && topic.source !== trackerFilter) {
-      return false;
-    }
+    if (statusFilter === 'done' && !done) return false;
+    if (statusFilter === 'pending' && done) return false;
+    if (sourceFilter !== 'all' && topic.source !== sourceFilter) return false;
     if (!q) return true;
     const needle = q.toLowerCase();
     return (
       topic.title.toLowerCase().includes(needle) ||
-      (topic.source || '').toLowerCase().includes(needle)
+      (topic.source || '').toLowerCase().includes(needle) ||
+      (topic.recall || '').toLowerCase().includes(needle)
     );
   }
 
   function renderTrackerView() {
     const all = getAllTopics();
     const doneTotal = all.filter((t) => state.mastered[t.id]).length;
-    document.getElementById('trackerProgressPill').textContent = `${doneTotal} / ${all.length} Done`;
+    document.getElementById('trackerProgressLine').textContent = `${doneTotal} / ${all.length} Completed`;
+
+    document.querySelectorAll('.js-status-tab').forEach((btn) => {
+      const active = btn.dataset.status === statusFilter;
+      btn.className = active
+        ? 'js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold nb-cta cursor-pointer'
+        : 'js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold nb-page cursor-pointer';
+    });
 
     const q = searchQuery.trim();
     const container = document.getElementById('trackerContainer');
@@ -767,35 +1000,36 @@
         const link = safeUrl(item.url);
 
         return `
-          <div class="nb-elevated rounded p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <label class="flex items-start gap-3 min-w-0 flex-1 cursor-pointer">
+          <div class="nb-elevated rounded p-3 flex items-start justify-between gap-2.5">
+            <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
               <input type="checkbox" class="custom-check mt-0.5 js-topic-check" data-topic-id="${escapeHtml(item.id)}" ${done ? 'checked' : ''} />
               <div class="min-w-0 space-y-1">
-                <p class="text-sm sm:text-[15px] font-semibold leading-snug ${done ? 'line-through opacity-60' : ''}">
+                <p class="text-sm font-semibold leading-snug ${done ? 'line-through opacity-60' : ''}">
                   ${highlightText(item.title, q)}
                 </p>
                 <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
-                  <span class="px-2 py-0.5 rounded nb-card">${escapeHtml(item.source || 'Study')}</span>
-                  ${isPinned ? '<span class="px-2 py-0.5 rounded nb-cta">PINNED TODAY</span>' : ''}
+                  <span class="px-1.5 py-0.5 rounded nb-card">${escapeHtml(item.source || 'Study')}</span>
+                  ${item.recall ? '<span class="px-1.5 py-0.5 rounded nb-page border nb-border">Recall Note</span>' : ''}
+                  ${isPinned ? '<span class="px-1.5 py-0.5 rounded nb-cta">Active</span>' : ''}
                 </div>
               </div>
             </label>
 
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0 pl-8 sm:pl-0">
+            <div class="flex items-center gap-1 shrink-0">
               ${
                 link
-                  ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="min-h-[36px] px-2.5 py-1 rounded nb-card font-mono text-[11px] font-bold inline-flex items-center gap-1">Open ↗</a>`
+                  ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded nb-card flex items-center justify-center" title="Open resource" aria-label="Open resource">${ICONS.ext}</a>`
                   : ''
               }
-              <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic min-h-[36px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">
-                ${link ? 'Link' : '+ Link'}
+              <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic w-9 h-9 rounded nb-page border-2 nb-border flex items-center justify-center cursor-pointer" title="Edit link &amp; recall note" aria-label="Edit link and recall note">
+                ${ICONS.link}
               </button>
-              <button type="button" data-pin-topic="${escapeHtml(item.id)}" class="js-pin-topic min-h-[36px] px-2.5 py-1 rounded ${isPinned ? 'nb-cta' : 'nb-page border-2 nb-border'} font-mono text-[11px] font-bold cursor-pointer">
-                ${isPinned ? '🎯 Active' : 'Focus'}
+              <button type="button" data-pin-topic="${escapeHtml(item.id)}" class="js-pin-topic w-9 h-9 rounded ${isPinned ? 'nb-cta' : 'nb-page border-2 nb-border'} flex items-center justify-center cursor-pointer" title="Pin to Today" aria-label="Pin to Today">
+                ${ICONS.target}
               </button>
               ${
                 item.isCustom
-                  ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic min-h-[36px] px-2.5 py-1 rounded nb-danger-tint font-mono text-[11px] font-bold cursor-pointer" title="Delete custom item">✕</button>`
+                  ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic w-9 h-9 rounded nb-danger-tint flex items-center justify-center cursor-pointer" title="Delete custom item" aria-label="Delete">${ICONS.trash}</button>`
                   : ''
               }
             </div>
@@ -804,13 +1038,13 @@
       }).join('');
 
       return `
-        <section class="nb-card rounded-md p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold">${phase.badge}</span>
-              <h3 class="font-display font-bold text-lg">${escapeHtml(phase.title)}</h3>
+        <section class="nb-card rounded-md p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold shrink-0">${phase.badge}</span>
+              <h3 class="font-display font-bold text-base sm:text-lg truncate">${escapeHtml(phase.title)}</h3>
             </div>
-            <span class="font-mono text-xs font-bold nb-elevated px-2.5 py-1 rounded">${phaseDone} / ${phaseAll.length}</span>
+            <span class="font-mono text-xs font-bold nb-elevated px-2 py-0.5 rounded shrink-0">${phaseDone}/${phaseAll.length}</span>
           </div>
 
           <div class="space-y-2">${rowsHtml}</div>
@@ -830,56 +1064,41 @@
   }
 
   /* =======================================================================
-     8. 66-DAY HABIT VIEW
+     10. DUAL 66-DAY HABIT GRIDS & PRINTABLE WALL SHEET
      ======================================================================= */
-  function renderHabitView() {
-    const todayKey = getTodayKey();
-    const startKey = state.habitStartDate || todayKey;
-    const stats = computeHabitStats(state.habitLog, startKey, todayKey);
-
-    document.getElementById('habitStreakBadge').textContent = `🔥 ${stats.currentStreak}-Day Streak`;
-    document.getElementById('habitStatCurrent').textContent = `${stats.currentStreak}d`;
-    document.getElementById('habitStatBest').textContent = `${stats.bestStreak}d`;
-    document.getElementById('habitStatFull').textContent = String(stats.fullCount);
-    document.getElementById('habitStatSprint').textContent = String(stats.sprintCount);
-
-    const alertEl = document.getElementById('habitGraceAlert');
-    if (stats.graceActiveToday) {
-      alertEl.className = 'rounded p-3.5 font-mono text-xs font-bold leading-relaxed nb-warning-tint';
-      alertEl.textContent = '🛡️ GRACE SHIELD ACTIVE: You missed yesterday, so your streak is protected today! Log a Full Session or 10-Min Sprint tonight so you Never Miss Twice.';
-    } else if (stats.currentStreak > 0) {
-      alertEl.className = 'rounded p-3.5 font-mono text-xs font-bold leading-relaxed nb-success-tint';
-      alertEl.textContent = `🛡️ NEVER MISS TWICE: ${stats.currentStreak}-day streak (${stats.graceShieldsInStreak} 1-day gap absorbed). Missing 1 day activates a Grace Shield; 2 consecutive missed days reset the streak.`;
-    } else {
-      alertEl.className = 'rounded p-3.5 font-mono text-xs font-bold leading-relaxed nb-elevated';
-      alertEl.textContent = 'Log your first Full Session or 10-Min Sprint on the Today tab to start your 66-day chain.';
-    }
-
-    const gridEl = document.getElementById('habitGrid66');
+  function buildGridCellsHtml(log, startKey, todayKey, trackLabel) {
     const cells = [];
     for (let i = 0; i < 66; i++) {
       const dateKey = addDays(startKey, i);
-      const entry = state.habitLog[dateKey];
+      const entry = log[dateKey];
       const isToday = dateKey === todayKey;
       const isFuture = dateKey > todayKey;
 
       let cls = 'habit-missed';
+      let mark = String(i + 1);
       let label = 'Missed';
+
       if (entry === 'full') {
         cls = 'habit-full';
-        label = 'Full Session';
+        label = 'Full (X)';
       } else if (entry === 'sprint') {
         cls = 'habit-sprint';
-        label = '10-Min Sprint';
+        label = 'Sprint (/)';
+      } else if (entry === 'delivery') {
+        cls = 'habit-delivery';
+        mark = 'D';
+        label = 'Delivery Shift (D)';
       } else if (isFuture) {
         cls = 'habit-future';
         label = 'Upcoming';
       } else if (!isToday) {
-        const prevDone = Boolean(state.habitLog[addDays(dateKey, -1)]);
-        const nextDone = Boolean(state.habitLog[addDays(dateKey, 1)]) || isToday;
-        if (prevDone && nextDone) {
+        const prev = log[addDays(dateKey, -1)];
+        const next = log[addDays(dateKey, 1)];
+        const prevOk = prev === 'full' || prev === 'sprint' || prev === 'delivery';
+        const nextOk = next === 'full' || next === 'sprint' || next === 'delivery' || isToday;
+        if (prevOk && nextOk) {
           cls = 'habit-grace';
-          label = 'Grace Shield (1-day gap)';
+          label = 'Grace Shield';
         }
       } else {
         label = 'Today (Pending)';
@@ -888,58 +1107,141 @@
       cells.push(`
         <button
           type="button"
+          data-track="${trackLabel}"
           data-day-num="${i + 1}"
           data-day-date="${dateKey}"
           data-day-label="${label}"
           class="js-habit-cell habit-cell ${cls} ${isToday ? 'habit-today' : ''} flex items-center justify-center font-mono text-[10px] font-bold cursor-pointer"
-          title="Day ${i + 1} (${dateKey}): ${label}"
+          title="${trackLabel} Day ${i + 1} (${dateKey}): ${label}"
         >
-          <span class="${entry === 'full' ? 'text-white' : 'opacity-70'}">${i + 1}</span>
+          <span class="${entry === 'full' ? 'text-white' : entry === 'delivery' ? 'font-bold' : 'opacity-75'}">${mark}</span>
         </button>
       `);
     }
-    gridEl.innerHTML = cells.join('');
+    return cells.join('');
+  }
 
-    gridEl.querySelectorAll('.js-habit-cell').forEach((btn) => {
+  function renderPrintableWallSheet() {
+    const todayKey = getTodayKey();
+    const startKey = state.habitStartDate || todayKey;
+    const sheet = document.getElementById('printableWallSheet');
+    if (!sheet) return;
+
+    const buildPrintRow = (log) => {
+      const out = [];
+      for (let i = 0; i < 66; i++) {
+        const dateKey = addDays(startKey, i);
+        const val = log[dateKey];
+        const mark = val === 'full' ? 'X' : val === 'sprint' ? '/' : val === 'delivery' ? 'D' : '';
+        out.push(`
+          <div class="wall-cell">
+            <span class="wall-cell-num">${i + 1}</span>
+            <span class="wall-cell-mark">${mark || '&nbsp;'}</span>
+          </div>
+        `);
+      }
+      return out.join('');
+    };
+
+    sheet.innerHTML = `
+      <div style="font-family: Inter, sans-serif; padding: 4px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 12px;">
+          <div>
+            <strong style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: 0.04em;">CADENCE — 66-DAY WALL SHEET</strong>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; margin-left: 12px;">START: ${escapeHtml(startKey)}</span>
+          </div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">
+            LEGEND: [X] FULL &nbsp;|&nbsp; [/] SPRINT &nbsp;|&nbsp; [D] DELIVERY SHIFT
+          </div>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <p style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; margin: 0 0 6px 0;">
+            WORKOUT (MON-SAT 5:40 PM • 20M FULL [X] / 5M RESET [/] / DELIVERY [D])
+          </p>
+          <div class="wall-grid">${buildPrintRow(state.workoutLog)}</div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <p style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; margin: 0 0 6px 0;">
+            FULL-STACK CODING (45-75M FULL [X] / 10M DELIVERY OR 5M POCKET [/])
+          </p>
+          <div class="wall-grid">${buildPrintRow(state.codingLog)}</div>
+        </div>
+
+        <p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; border-top: 1px solid #000; padding-top: 6px;">
+          RULE: NEVER MISS TWICE. ONE MISSED DAY = GRACE SHIELD. TWO CONSECUTIVE MISSES = RESET.
+        </p>
+      </div>
+    `;
+  }
+
+  function renderHabitView() {
+    const todayKey = getTodayKey();
+    const startKey = state.habitStartDate || todayKey;
+    const codingStats = computeHabitStats(state.codingLog, startKey, todayKey);
+    const workoutStats = computeHabitStats(state.workoutLog, startKey, todayKey);
+
+    document.querySelectorAll('.js-grid-tab').forEach((btn) => {
+      const active = btn.dataset.grid === gridMode;
+      btn.className = active
+        ? 'js-grid-tab px-3 py-1.5 rounded font-mono text-xs font-bold nb-cta cursor-pointer'
+        : 'js-grid-tab px-3 py-1.5 rounded font-mono text-xs font-bold nb-page cursor-pointer';
+    });
+
+    document.getElementById('codingGridSection').classList.toggle('hidden', gridMode === 'workout');
+    document.getElementById('workoutGridSection').classList.toggle('hidden', gridMode === 'coding');
+
+    document.getElementById('codingGridStats').textContent =
+      `${codingStats.currentStreak}d streak • ${codingStats.fullCount}X / ${codingStats.sprintCount}/`;
+    document.getElementById('workoutGridStats').textContent =
+      `${workoutStats.currentStreak}d streak • ${workoutStats.fullCount}X / ${workoutStats.sprintCount}/ / ${workoutStats.deliveryCount}D`;
+
+    document.getElementById('codingGrid66').innerHTML = buildGridCellsHtml(state.codingLog, startKey, todayKey, 'Coding');
+    document.getElementById('workoutGrid66').innerHTML = buildGridCellsHtml(state.workoutLog, startKey, todayKey, 'Workout');
+
+    document.querySelectorAll('.js-habit-cell').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.getElementById('habitCellInspector').textContent =
-          `Day ${btn.dataset.dayNum} (${btn.dataset.dayDate}) — ${btn.dataset.dayLabel}`;
+          `${btn.dataset.track} Day ${btn.dataset.dayNum} (${btn.dataset.dayDate}) — ${btn.dataset.dayLabel}`;
       });
     });
 
     const histEl = document.getElementById('sessionHistoryList');
     const hist = (state.sessionHistory || []).slice(0, 12);
     if (hist.length === 0) {
-      histEl.innerHTML = `<p class="text-xs font-mono nb-muted">No sessions logged yet.</p>`;
+      histEl.innerHTML = '<p class="text-xs font-mono nb-muted">No sessions logged yet.</p>';
     } else {
       histEl.innerHTML = hist.map((s) => `
         <div class="nb-elevated rounded px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs">
           <div class="min-w-0 space-y-0.5">
             <div>
               <span class="font-mono font-bold nb-muted mr-2">${escapeHtml(s.date)}</span>
-              <span class="font-semibold">${escapeHtml(s.topicTitle || 'Study Session')}</span>
-              ${s.durationMins ? `<span class="font-mono text-[10px] nb-muted ml-1.5">(${s.durationMins}m)</span>` : ''}
+              <span class="font-semibold">${escapeHtml(s.topicTitle || 'Session')}</span>
+              ${s.durationMins ? `<span class="font-mono text-[10px] nb-muted ml-1">(${s.durationMins}m)</span>` : ''}
             </div>
-            ${s.note ? `<p class="font-mono text-[11px] nb-muted truncate">↳ ${escapeHtml(s.note)}</p>` : ''}
+            ${s.note ? `<p class="font-mono text-[11px] nb-muted truncate">${escapeHtml(s.note)}</p>` : ''}
           </div>
           <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${s.type === 'full' ? 'nb-cta' : 'nb-card'}">
-            ${s.type === 'full' ? 'FULL ✓' : '10m SPRINT ⚡'}
+            ${s.track === 'workout' ? (s.type === 'full' ? 'WORK 20M' : 'RESET 5M') : (s.type === 'full' ? 'FULL' : 'SPRINT')}
           </span>
         </div>
       `).join('');
     }
 
-    if (GoogleSync) renderGoogleSyncUI(GoogleSync.getStatus());
+    renderPrintableWallSheet();
   }
 
   /* =======================================================================
-     9. MODALS, EXPORT/IMPORT & EVENT BINDING
+     11. MODALS, EXPORT/IMPORT & EVENT BINDING
      ======================================================================= */
   function openTomorrowModal(sessionType) {
     const badge = document.getElementById('tomorrowModalBadge');
-    if (sessionType === 'full') badge.textContent = 'Full Session Logged ✓';
-    else if (sessionType === 'sprint') badge.textContent = '10-Min Sprint Logged ⚡';
-    else badge.textContent = 'Update Breadcrumb';
+    badge.textContent = sessionType === 'full'
+      ? 'Full Session Logged'
+      : sessionType === 'sprint'
+      ? 'Sprint Logged'
+      : 'Edit Breadcrumb';
 
     document.getElementById('inputTomorrowNote').value = state.tomorrowNote || '';
     document.getElementById('inputTomorrowUrl').value = state.tomorrowUrl || '';
@@ -957,6 +1259,7 @@
     editingTopicId = topicId;
     document.getElementById('editTopicTitleLabel').textContent = topic.title;
     document.getElementById('inputEditTopicUrl').value = topic.url || '';
+    document.getElementById('inputEditTopicRecall').value = topic.recall || '';
     document.getElementById('editTopicModal').classList.remove('hidden');
     setTimeout(() => document.getElementById('inputEditTopicUrl').focus(), 40);
   }
@@ -968,7 +1271,7 @@
 
   function exportProgressJson() {
     const payload = {
-      app: 'Full-Stack Consistency Tracker (2026)',
+      app: 'Cadence — 66-Day System',
       exportedAt: new Date().toISOString(),
       state
     };
@@ -976,7 +1279,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'consistency-tracker-2026.json';
+    a.download = 'cadence-66day-backup.json';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1011,22 +1314,47 @@
   }
 
   function bindEvents() {
-    // 3-Tab Nav (Desktop & Mobile)
+    // 3-Tab Nav
     document.querySelectorAll('.js-nav-tab, .js-mobile-nav').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
 
     document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+    document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+    document.getElementById('btnHeaderSync').addEventListener('click', () => {
+      if (GoogleSync && GoogleSync.getStatus().signedIn) handleGoogleAction();
+      else openSettingsModal();
+    });
 
-    // Today Controls
+    // 3-Gear Switcher
+    document.querySelectorAll('.js-gear-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setTodayGear(btn.dataset.gear));
+    });
+
+    // Today Topic & Breadcrumb
     document.getElementById('btnSwitchTopic').addEventListener('click', () => switchView('tracker'));
     document.getElementById('btnEditBreadcrumb').addEventListener('click', () => openTomorrowModal('edit'));
-    document.getElementById('btnEditTodayTopicLink').addEventListener('click', () => {
+    document.getElementById('btnEditTodayTopic').addEventListener('click', () => {
       const active = getActiveTopic();
       if (active) openEditTopicModal(active.id);
     });
 
-    // Inline Focus Timer
+    // Pocket Review Inline Edit
+    document.getElementById('btnTogglePocketEdit').addEventListener('click', () => {
+      document.getElementById('pocketEditWrap').classList.toggle('hidden');
+    });
+    document.getElementById('btnSavePocketRecall').addEventListener('click', () => {
+      const active = getActiveTopic();
+      if (!active) return;
+      state.topicRecall[active.id] = document.getElementById('inputPocketRecall').value.trim();
+      saveState();
+      document.getElementById('pocketEditWrap').classList.add('hidden');
+      renderTodayView();
+      showToast('Recall note saved!');
+    });
+
+    // Coding Timer
     document.getElementById('btnTimerToggle').addEventListener('click', () => {
       if (timerInterval) stopTimer();
       else startTimer();
@@ -1046,16 +1374,38 @@
       btn.addEventListener('click', () => {
         const mins = Number(btn.dataset.mins);
         startTimer(mins);
-        showToast(`${mins}-min timer started!`);
+        showToast(`${mins}m timer started`);
       });
     });
+    document.getElementById('btnLaunchpad2m').addEventListener('click', () => {
+      startTimer(2);
+      showToast('2m Launchpad started — just begin');
+    });
 
-    // 1-Tap Check-Ins
-    document.getElementById('btnLogFull').addEventListener('click', () => logTodaySession('full'));
-    document.getElementById('btnLogSprint').addEventListener('click', () => logTodaySession('sprint'));
+    // Coding Log CTAs
+    document.getElementById('btnPrimaryCodingLog').addEventListener('click', () => {
+      logCodingSession(GEAR_META[getTodayGear()].primaryType);
+    });
+    document.getElementById('btnAltCodingLog').addEventListener('click', () => {
+      logCodingSession(GEAR_META[getTodayGear()].altType);
+    });
 
-    // Add Custom Topic Form
-    document.getElementById('formAddTopic').addEventListener('submit', (e) => {
+    // Workout Strip
+    document.getElementById('btnWorkoutFull').addEventListener('click', () => logWorkoutSession('full'));
+    document.getElementById('btnWorkoutReset').addEventListener('click', () => logWorkoutSession('sprint'));
+    document.getElementById('btnWorkoutTimerToggle').addEventListener('click', toggleWorkoutTimer);
+    document.getElementById('btnOverrideWorkout').addEventListener('click', () => logWorkoutSession('full'));
+
+    // Tracker Collapsible Add Form + Filters
+    document.getElementById('btnToggleAddTopic').addEventListener('click', () => {
+      const panel = document.getElementById('addTopicPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        document.getElementById('inputNewTitle').focus();
+      }
+    });
+
+    document.getElementById('addTopicPanel').addEventListener('submit', (e) => {
       e.preventDefault();
       const title = document.getElementById('inputNewTitle').value.trim();
       const rawUrl = document.getElementById('inputNewUrl').value.trim();
@@ -1071,28 +1421,33 @@
 
       document.getElementById('inputNewTitle').value = '';
       document.getElementById('inputNewUrl').value = '';
+      document.getElementById('addTopicPanel').classList.add('hidden');
       renderAll();
-      showToast('Added & pinned to Today!');
+      showToast('Added & pinned to Today');
     });
 
-    // Tracker Search & Filter
+    document.querySelectorAll('.js-status-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        statusFilter = btn.dataset.status;
+        renderTrackerView();
+      });
+    });
+    document.getElementById('trackerSourceFilter').addEventListener('change', (e) => {
+      sourceFilter = e.target.value;
+      renderTrackerView();
+    });
     document.getElementById('trackerSearchInput').addEventListener('input', (e) => {
       searchQuery = e.target.value;
       renderTrackerView();
     });
-    document.getElementById('trackerFilterSelect').addEventListener('change', (e) => {
-      trackerFilter = e.target.value;
-      renderTrackerView();
-    });
 
-    // Tracker Checklist & Actions (Delegated)
     document.getElementById('trackerContainer').addEventListener('change', (e) => {
       const topicChk = e.target.closest('.js-topic-check');
       if (topicChk) {
         const id = topicChk.dataset.topicId;
         if (topicChk.checked) {
           state.mastered[id] = true;
-          showToast('Checked off ✓');
+          showToast('Topic completed');
         } else {
           delete state.mastered[id];
         }
@@ -1106,7 +1461,7 @@
         const pid = mChk.dataset.phaseId;
         if (mChk.checked) {
           state.milestones[pid] = true;
-          showToast('Milestone shipped! 🎉');
+          showToast('Milestone shipped');
         } else {
           delete state.milestones[pid];
         }
@@ -1115,13 +1470,26 @@
       }
     });
 
+    // Grid View Mode & Wall Sheet Print
+    document.querySelectorAll('.js-grid-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        gridMode = btn.dataset.grid;
+        renderHabitView();
+      });
+    });
+    document.getElementById('btnPrintWallSheet').addEventListener('click', () => {
+      renderPrintableWallSheet();
+      window.print();
+    });
+
+    // Delegated Actions
     document.addEventListener('click', (e) => {
       const pinBtn = e.target.closest('.js-pin-topic');
       if (pinBtn) {
         state.lastLessonId = pinBtn.dataset.pinTopic;
         saveState();
         renderAll();
-        showToast('Pinned as Today’s focus!');
+        showToast('Pinned to Today');
         return;
       }
 
@@ -1137,9 +1505,10 @@
         state.customTopics = (state.customTopics || []).filter((t) => t.id !== id);
         delete state.mastered[id];
         delete state.topicLinks[id];
+        delete state.topicRecall[id];
         saveState();
         renderAll();
-        showToast('Custom item deleted.');
+        showToast('Item deleted');
         return;
       }
 
@@ -1148,14 +1517,9 @@
         return;
       }
 
-      if (e.target.closest('.js-google-setup')) {
-        openGoogleSetupModal();
-        return;
-      }
-
       if (e.target.closest('.js-google-signout') && GoogleSync) {
         GoogleSync.signOut();
-        showToast('Signed out of Google Sync');
+        showToast('Signed out of Google');
       }
     });
 
@@ -1177,46 +1541,44 @@
       saveState();
       renderAll();
       closeTomorrowModal();
-      showToast('Tomorrow’s breadcrumb saved!');
+      showToast('Breadcrumb saved');
     });
     document.getElementById('btnSkipTomorrow').addEventListener('click', closeTomorrowModal);
 
-    // Edit Topic Link Modal
+    // Edit Topic Link + Recall Modal
     document.getElementById('btnCloseEditTopic').addEventListener('click', closeEditTopicModal);
     document.getElementById('btnCancelEditTopic').addEventListener('click', closeEditTopicModal);
     document.getElementById('btnSaveEditTopic').addEventListener('click', () => {
       if (!editingTopicId) return;
       state.topicLinks[editingTopicId] = document.getElementById('inputEditTopicUrl').value.trim();
+      state.topicRecall[editingTopicId] = document.getElementById('inputEditTopicRecall').value.trim();
       saveState();
       closeEditTopicModal();
       renderAll();
-      showToast('Study link updated!');
+      showToast('Topic updated');
     });
 
-    // Google Setup Modal
-    document.getElementById('btnCloseGoogleModal').addEventListener('click', closeGoogleSetupModal);
-    document.getElementById('btnCancelGoogleModal').addEventListener('click', closeGoogleSetupModal);
+    // Settings Modal Controls
     document.getElementById('btnCopyOrigin').addEventListener('click', (e) => {
       copyToClipboard(window.location.origin, e.currentTarget);
     });
-    document.getElementById('btnSaveClientIdAndConnect').addEventListener('click', () => {
+    document.getElementById('btnSaveClientId').addEventListener('click', () => {
       const val = document.getElementById('inputGoogleClientId').value.trim();
       if (!val || !val.includes('.apps.googleusercontent.com')) {
-        showToast('Enter a valid OAuth Client ID (*.apps.googleusercontent.com)');
+        showToast('Enter valid *.apps.googleusercontent.com Client ID');
         return;
       }
       if (GoogleSync) GoogleSync.setClientId(val);
-      closeGoogleSetupModal();
-      handleGoogleAction();
+      showToast('Client ID saved');
     });
 
-    // Export / Import / Reset
     document.getElementById('btnExportJson').addEventListener('click', exportProgressJson);
     document.getElementById('inputImportJson').addEventListener('change', (e) => {
       importProgressJson(e.target.files[0]);
       e.target.value = '';
     });
     document.getElementById('btnOpenReset').addEventListener('click', () => {
+      closeSettingsModal();
       document.getElementById('resetModal').classList.remove('hidden');
     });
     document.getElementById('btnCancelReset').addEventListener('click', () => {
@@ -1232,21 +1594,32 @@
       saveState();
       renderAll();
       document.getElementById('resetModal').classList.add('hidden');
-      showToast('All local progress cleared.');
+      showToast('All local progress cleared');
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!document.getElementById('tomorrowModal').classList.contains('hidden')) closeTomorrowModal();
         else if (!document.getElementById('editTopicModal').classList.contains('hidden')) closeEditTopicModal();
-        else if (!document.getElementById('googleSetupModal').classList.contains('hidden')) closeGoogleSetupModal();
+        else if (!document.getElementById('settingsModal').classList.contains('hidden')) closeSettingsModal();
         else if (!document.getElementById('resetModal').classList.contains('hidden')) document.getElementById('resetModal').classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && GoogleSync) {
+        GoogleSync.flushPendingSync(() => state, (m) => applyMergedCloudState(m));
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (GoogleSync) {
+        GoogleSync.flushPendingSync(() => state, (m) => applyMergedCloudState(m));
       }
     });
   }
 
   /* =======================================================================
-     10. PWA INSTALL & SERVICE WORKER
+     12. PWA INSTALL & SERVICE WORKER
      ======================================================================= */
   let deferredInstallPrompt = null;
 
@@ -1287,28 +1660,16 @@
             nw.addEventListener('statechange', () => {
               if (nw.state === 'installed' && navigator.serviceWorker.controller) {
                 nw.postMessage('SKIP_WAITING');
-                showToast('Updated to latest version!');
+                showToast('Updated to latest Cadence build');
               }
             });
           });
         }).catch(() => {});
       });
     }
-
-    // Flush any pending Google Drive sync on background / tab close
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && GoogleSync) {
-        GoogleSync.flushPendingSync(() => state, (m) => applyMergedCloudState(m));
-      }
-    });
-    window.addEventListener('pagehide', () => {
-      if (GoogleSync) {
-        GoogleSync.flushPendingSync(() => state, (m) => applyMergedCloudState(m));
-      }
-    });
   }
 
-  window.__TRACKER_TEST__ = { computeHabitStats };
+  window.__CADENCE_TEST__ = { computeHabitStats, normalizeState };
 
   applyTheme(state.theme);
   restoreTimerState();

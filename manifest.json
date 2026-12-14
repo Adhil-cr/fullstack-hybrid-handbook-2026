@@ -1,7 +1,7 @@
 {
-  "name": "Study Tracker — 66-Day Consistency",
-  "short_name": "StudyTracker",
-  "description": "Zero-fluff daily study & consistency tracker for YouTube, W3Schools, and The Odin Project with Never-Miss-Twice streaks and Google Drive sync.",
+  "name": "Cadence — 66-Day System",
+  "short_name": "Cadence",
+  "description": "Distraction-free dual-track 66-day consistency cockpit for coding and workouts with 3-gear day switching and Google Drive sync.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

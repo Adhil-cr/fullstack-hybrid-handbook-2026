@@ -1,9 +1,16 @@
-# Consistency & Study Tracker (2026)
+# Cadence — 66-Day System
 
-A lightweight, zero-overwhelm daily consistency PWA built for learners who study theory from **YouTube**, **W3Schools**, and **The Odin Project**—with **Google Sign-In & Google Drive AppData Sync**.
+A crisp, distraction-free dual-track consistency cockpit built for real-world schedules (Mon–Sat normal vs evening delivery days, plus Sunday delivery shifts), keeping **YouTube**, **W3Schools**, and **The Odin Project** tracking calm and sustainable.
 
-## 3 Focused Tabs
+## Core Features
 
-- **Today**: Active focus topic, Yesterday's 1-line breadcrumb + saved YouTube/Odin/W3Schools link, inline timer (`2m Launchpad`, `10m Sprint`, `25m`, `45m`), and 1-tap `Done Full Session` / `Done 10-Min Sprint` check-ins.
-- **Tracker**: Minimal checklist across 7 tracks where you can add custom YouTube videos/playlists, W3Schools tutorials, or Odin Project modules, attach links, and pin any item to Today.
-- **66-Day Grid**: 66-day consistency grid with **Never Miss Twice** streak protection (1 missed day activates a Grace Shield; only 2 consecutive missed days reset the streak), recent check-in history, and Google Drive sync.
+- **3-Gear Day Switcher (Today)**:
+  - **Normal Day**: 5:40 PM 20m Workout + 6:45 PM 45–75m Coding (`45m` / `25m` timer, `Log Full Session`).
+  - **Delivery Day**: Home 8:00 PM — Workout auto-marked Delivery Rest `D`, Coding switches to `10m` Survival Sprint + Pocket Review Card.
+  - **Sunday Shift**: Pocket Mode — Workout auto-marked `D`, Coding switches to `5m` Pocket Wait-Time Review with your saved Quick Recall Note.
+- **Dual-Track 66-Day Habit Grid + Printable Wall Sheet**:
+  - Tracks **Full-Stack Coding** (`Full`, `Sprint`, `Grace Shield`) and **Workout** (`20m Full`, `5m Reset`, `D` Delivery Shift).
+  - Includes a `@media print` **Print 66-Day Wall Sheet** button generating a clean 1-page black-and-white printable tracker.
+- **Lightweight Tracker + Settings Modal**:
+  - 35 starter topics + custom YouTube/W3Schools/Odin items behind a clean `+ Add Topic` toggle.
+  - Google Drive AppData Sync, JSON Export/Import, and PWA install tucked neatly into the header Settings modal.

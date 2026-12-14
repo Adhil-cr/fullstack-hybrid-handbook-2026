@@ -1,4 +1,4 @@
-const CACHE_NAME = 'study-tracker-2026-v6';
+const CACHE_NAME = 'cadence-2026-v7';
 const CORE_ASSETS = [
   './',
   './index.html',

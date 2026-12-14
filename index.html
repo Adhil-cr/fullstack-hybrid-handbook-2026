@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Study Tracker — 66-Day Consistency</title>
+  <title>Cadence — 66-Day System</title>
 
   <!-- PWA & Mobile App Meta Tags -->
   <meta name="theme-color" content="#FAF3E1" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="StudyTracker" />
-  <link rel="manifest" href="./manifest.json?v=6" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=6" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=6" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=6" />
+  <meta name="apple-mobile-web-app-title" content="Cadence" />
+  <link rel="manifest" href="./manifest.json?v=7" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=7" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=7" />
 
   <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,7 +41,7 @@
   </script>
 
   <!-- Neo-Brutalist Design System -->
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 
   <!-- Google Identity Services -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -52,9 +52,9 @@
   <!-- ==================== STICKY TOP NAV ==================== -->
   <header class="sticky top-0 z-30 nb-header safe-top no-print">
     <div class="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2.5">
-      <!-- Brand -->
+      <!-- Brand: CADENCE + 66 Badge -->
       <button type="button" data-view="today" class="js-nav-tab flex items-center gap-2.5 min-w-0 text-left cursor-pointer">
-        <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
           <rect x="6" y="6" width="52" height="52" rx="10" fill="#222222"/>
           <rect x="3" y="3" width="52" height="52" rx="10" fill="#F5E7C6" stroke="#222222" stroke-width="3"/>
           <rect x="10" y="10" width="17" height="17" rx="3" fill="#FF6D1F" stroke="#222222" stroke-width="2.5"/>
@@ -65,9 +65,9 @@
           <path d="M14.5 39.5 L18 43 L22.5 36.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M40.5 34.5 L37 39.8 H41 L38.5 44.5 L43.5 38.8 H39.5 Z" fill="#FFFFFF"/>
         </svg>
-        <div class="min-w-0">
-          <p class="font-display font-bold text-sm sm:text-base leading-none truncate">STUDY TRACKER</p>
-          <p class="font-mono text-[10px] nb-muted uppercase tracking-wider mt-0.5 truncate">66-Day Consistency</p>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-display font-bold text-base sm:text-lg tracking-tight">CADENCE</span>
+          <span class="px-1.5 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold leading-none">66</span>
         </div>
       </button>
 
@@ -80,513 +80,518 @@
           Tracker
         </button>
         <button type="button" data-view="habit" class="js-nav-tab px-3.5 py-2 rounded font-mono text-xs font-bold border-2 cursor-pointer transition-colors">
-          66-Day Grid
+          Grid
         </button>
       </nav>
 
-      <!-- Right Controls: Streak + Google Login + Dark Mode -->
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="navStreakPill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded nb-card font-mono text-xs font-bold">
-          🔥 0d
-        </span>
-
-        <button type="button" id="btnNavGoogle" class="js-google-action h-10 px-2.5 sm:px-3 rounded nb-elevated nb-hard-sm nb-press font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="Google Account Sync">
-          <span id="navGoogleDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-          <span id="navGoogleLabel" class="truncate max-w-[110px]">Google Login</span>
+      <!-- Right Controls: Subtle Sync Dot + Theme + Settings Gear -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btnHeaderSync" class="h-10 px-2.5 rounded nb-elevated nb-press flex items-center gap-1.5 font-mono text-[11px] font-bold cursor-pointer" title="Cloud sync status">
+          <span id="navGoogleDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+          <span id="navGoogleLabel" class="hidden sm:inline">Local</span>
         </button>
 
-        <button type="button" id="btnThemeToggle" class="w-10 h-10 rounded nb-elevated nb-hard-sm nb-press flex items-center justify-center font-mono text-sm cursor-pointer" title="Toggle Dark / Light theme" aria-label="Toggle theme">
-          <span id="themeIcon">🌙</span>
+        <button type="button" id="btnThemeToggle" class="w-10 h-10 rounded nb-elevated nb-press flex items-center justify-center cursor-pointer" title="Toggle Dark / Light theme" aria-label="Toggle theme">
+          <span id="themeIconWrap"></span>
+        </button>
+
+        <button type="button" id="btnOpenSettings" class="w-10 h-10 rounded nb-elevated nb-press flex items-center justify-center cursor-pointer" title="Settings &amp; Sync" aria-label="Open Settings">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
         </button>
       </div>
     </div>
   </header>
 
   <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8 pb-28 md:pb-12">
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 sm:py-7 pb-28 md:pb-12 no-print">
 
-    <!-- ==================== VIEW 1: TODAY (DAILY CHECK-IN + TIMER) ==================== -->
-    <section id="view-today" class="space-y-5">
-      <!-- Status Strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded nb-ink-panel font-mono text-[11px] font-bold uppercase tracking-wider">
-            Today's Focus
-          </span>
-          <span id="todayDateLabel" class="font-mono text-xs font-bold nb-muted"></span>
+    <!-- ==================== VIEW 1: TODAY COCKPIT ==================== -->
+    <section id="view-today" class="space-y-4">
+      <!-- Sleek Minimal Progress Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded nb-elevated font-mono text-[11px] font-bold">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span id="stripDate"></span>
+          <span id="stripTopics">Topics 0/35</span>
+          <span id="stripCodingStreak" class="nb-accent-text">Code 0d</span>
+          <span id="stripWorkoutStreak">Workout 0d</span>
         </div>
-        <div id="todayShieldBanner" class="px-2.5 py-1 rounded font-mono text-[11px] font-bold">
-          <!-- Streak / Grace Shield status -->
-        </div>
+        <span id="stripShieldTag" class="hidden px-2 py-0.5 rounded nb-warning-tint text-[10px]">
+          Grace Shield
+        </span>
       </div>
 
-      <!-- Yesterday's Breadcrumb + Resume Link -->
-      <div class="nb-elevated nb-hard-sm rounded-md p-4 space-y-2.5">
-        <div class="flex items-start justify-between gap-3">
-          <div class="space-y-1 min-w-0">
-            <p class="font-mono text-[10px] font-bold uppercase tracking-wider nb-accent-text">
-              Yesterday's Breadcrumb — Where Tomorrow Starts
-            </p>
-            <p id="todayBreadcrumbText" class="text-sm sm:text-base font-semibold leading-snug break-words">
-              No breadcrumb yet — log a session today to leave yourself a starting cue.
-            </p>
-          </div>
-          <button id="btnEditBreadcrumb" type="button" class="shrink-0 px-2.5 py-1.5 rounded nb-card font-mono text-[11px] font-bold nb-press cursor-pointer">
-            Edit
+      <!-- 3-Gear Day Switcher -->
+      <div class="nb-card rounded-md p-1.5 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Day gear switcher">
+        <button type="button" data-gear="normal" class="js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
+          Normal Day
+        </button>
+        <button type="button" data-gear="delivery" class="js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
+          Delivery Day
+        </button>
+        <button type="button" data-gear="sunday" class="js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
+          Sunday Shift
+        </button>
+      </div>
+      <p id="gearScheduleHint" class="font-mono text-[11px] nb-muted px-0.5">
+        5:40 PM 20m Workout + 6:45 PM 45–75m Coding
+      </p>
+
+      <!-- Compact Single-Row Breadcrumb Bar -->
+      <div class="nb-elevated rounded-md px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="font-mono text-[10px] font-bold uppercase nb-accent-text shrink-0">Next Cue</span>
+          <p id="todayBreadcrumbText" class="text-xs sm:text-sm font-medium truncate">
+            No breadcrumb yet — finish today to set tomorrow's start.
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a id="todayBreadcrumbLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1 rounded nb-cta font-mono text-[11px] font-bold inline-flex items-center gap-1">
+            <span>Open</span>
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+          </a>
+          <button id="btnEditBreadcrumb" type="button" class="w-8 h-8 rounded nb-card flex items-center justify-center cursor-pointer" title="Edit breadcrumb" aria-label="Edit breadcrumb">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
           </button>
         </div>
-        <div id="todayBreadcrumbLinkWrap" class="hidden pt-1">
-          <a id="todayBreadcrumbLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded nb-cta font-mono text-xs font-bold">
-            <span>Open Yesterday's Video / Page</span><span>↗</span>
-          </a>
-        </div>
       </div>
 
-      <!-- Active Topic + Inline Focus Timer Card -->
-      <article class="nb-card nb-hard rounded-md p-5 sm:p-6 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="todayPhaseBadge" class="px-2.5 py-1 rounded nb-ink-panel font-mono text-xs font-bold uppercase">
+      <!-- Active Coding Mission Card -->
+      <article class="nb-card rounded-md p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="todayPhaseBadge" class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold uppercase shrink-0">
               PHASE 01
             </span>
-            <span id="todaySourceBadge" class="px-2.5 py-1 rounded nb-elevated font-mono text-xs font-bold">
+            <span id="todaySourceBadge" class="font-mono text-[11px] font-bold nb-muted truncate">
               Odin Project
             </span>
           </div>
-          <button id="btnSwitchTopic" type="button" class="font-mono text-xs font-bold underline nb-accent-text cursor-pointer">
-            Switch Topic →
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnEditTodayTopic" type="button" class="w-8 h-8 rounded nb-elevated flex items-center justify-center cursor-pointer" title="Edit link &amp; recall note" aria-label="Edit link and recall note">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </button>
+            <button id="btnSwitchTopic" type="button" class="w-8 h-8 rounded nb-elevated flex items-center justify-center cursor-pointer" title="Switch topic in Tracker" aria-label="Switch topic">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+                <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+                <line x1="4" y1="4" x2="9" y2="9"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="space-y-3">
-          <h1 id="todayTopicTitle" class="font-display font-bold text-2xl sm:text-3xl leading-tight tracking-tight">
+          <h1 id="todayTopicTitle" class="font-display font-bold text-xl sm:text-2xl leading-tight tracking-tight">
             Semantic HTML5, Forms &amp; Accessibility
           </h1>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <a id="todayTopicLink" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold">
-              <span id="todayTopicLinkText">Open in Odin Project</span><span>↗</span>
+          <div>
+            <a id="todayTopicLink" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[42px] inline-flex items-center gap-2 px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold">
+              <span id="todayTopicLinkText">Open Resource</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             </a>
-            <button id="btnEditTodayTopicLink" type="button" class="min-h-[42px] px-3 py-2 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer">
-              Paste YouTube / Link
-            </button>
           </div>
         </div>
 
-        <!-- Inline Focus Timer -->
-        <div class="nb-elevated rounded-md p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
-              <span id="timerClock" class="font-mono font-bold text-3xl sm:text-4xl nb-accent-text tabular-nums">25:00</span>
-              <div class="flex items-center gap-1.5">
-                <button id="btnTimerToggle" type="button" class="min-h-[40px] px-3.5 py-1.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer">
-                  Start
-                </button>
-                <button id="btnTimerReset" type="button" class="min-h-[40px] px-3 py-1.5 rounded nb-card font-mono text-xs font-bold cursor-pointer">
-                  Reset
-                </button>
-              </div>
+        <!-- Pocket Wait-Time Review Card (Delivery / Sunday Gear) -->
+        <div id="pocketReviewCard" class="hidden nb-elevated rounded-md p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] font-bold uppercase nb-accent-text">Pocket Review</span>
+            <button id="btnTogglePocketEdit" type="button" class="font-mono text-[11px] font-bold underline cursor-pointer">
+              Edit Note
+            </button>
+          </div>
+          <p id="pocketRecallDisplay" class="text-xs sm:text-sm leading-relaxed"></p>
+          <div id="pocketEditWrap" class="hidden space-y-2">
+            <textarea id="inputPocketRecall" rows="2" placeholder="Write 2-3 line key takeaway for order-wait review..." class="w-full p-2.5 rounded nb-page border-2 nb-border text-xs focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+              <button id="btnSavePocketRecall" type="button" class="px-3 py-1 rounded nb-cta font-mono text-[11px] font-bold cursor-pointer">Save Note</button>
             </div>
-            <button id="btnTimerBeep" type="button" class="min-h-[38px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer" title="Toggle completion chime">
-              🔊 Beep
+          </div>
+        </div>
+
+        <!-- Context-Aware Coding Timer -->
+        <div class="nb-elevated rounded-md p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="timerClock" class="font-mono font-bold text-3xl nb-accent-text tabular-nums">45:00</span>
+              <button id="btnTimerToggle" type="button" class="min-h-[38px] px-3 py-1 rounded nb-cta font-mono text-xs font-bold cursor-pointer">
+                Start
+              </button>
+              <button id="btnTimerReset" type="button" class="w-9 h-9 rounded nb-card flex items-center justify-center cursor-pointer" title="Reset timer" aria-label="Reset timer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              </button>
+            </div>
+            <button id="btnTimerBeep" type="button" class="w-9 h-9 rounded nb-page border-2 nb-border flex items-center justify-center cursor-pointer" title="Toggle timer sound" aria-label="Toggle timer sound">
+              <span id="timerBeepIconWrap"></span>
             </button>
           </div>
 
-          <div class="flex flex-wrap gap-2">
-            <button type="button" data-mins="2" class="js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer">
-              ⚡ 2m Launchpad
-            </button>
-            <button type="button" data-mins="10" class="js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer">
-              10m Sprint
-            </button>
-            <button type="button" data-mins="25" class="js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer">
-              25m Pomodoro
-            </button>
-            <button type="button" data-mins="45" class="js-timer-preset min-h-[38px] px-3 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer">
-              45m Deep
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-mins="45" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">45m</button>
+            <button type="button" data-mins="25" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">25m</button>
+            <button type="button" data-mins="10" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">10m</button>
+            <button type="button" data-mins="5" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">5m Pocket</button>
+            <button type="button" id="btnLaunchpad2m" class="px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] nb-muted font-bold cursor-pointer ml-auto">
+              Too tired? 2m Launchpad
             </button>
           </div>
         </div>
 
-        <!-- 1-Tap Check-In Buttons -->
-        <div class="space-y-3 pt-1">
-          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+        <!-- Primary Gear-Matched CTA + Quiet Alternate -->
+        <div class="space-y-2.5 pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
             <input id="chkMarkTopicDone" type="checkbox" class="custom-check" checked />
-            <span class="font-mono text-xs font-bold">Mark active topic as Done when logging session</span>
+            <span class="font-mono text-xs font-bold">Mark topic done when logging</span>
           </label>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button id="btnLogFull" type="button" class="min-h-[52px] px-4 py-3 rounded nb-cta nb-hard-sm nb-press font-display font-bold text-sm sm:text-base cursor-pointer flex items-center justify-between gap-2">
-              <span>Done Full Session ✓</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded bg-black/20">Solid Day</span>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <button id="btnPrimaryCodingLog" type="button" class="min-h-[50px] flex-1 px-5 py-3 rounded nb-cta nb-hard-cta font-display font-bold text-base cursor-pointer text-center">
+              Log Full Session
             </button>
-            <button id="btnLogSprint" type="button" class="min-h-[52px] px-4 py-3 rounded nb-elevated nb-hard-sm nb-press font-display font-bold text-sm sm:text-base cursor-pointer flex items-center justify-between gap-2">
-              <span>Done 10-Min Sprint ⚡</span>
-              <span class="font-mono text-xs px-2 py-0.5 rounded nb-card">Counts Today</span>
+            <button id="btnAltCodingLog" type="button" class="min-h-[42px] px-3 py-2 font-mono text-xs font-bold underline nb-muted cursor-pointer text-center">
+              Or log 10m Sprint
             </button>
           </div>
+          <p id="todayCodingDoneNote" class="hidden font-mono text-xs font-bold text-emerald-600"></p>
         </div>
       </article>
 
-      <!-- Minimal 3-Stat Footer -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="nb-elevated rounded p-3 text-center">
-          <p class="font-mono text-[10px] font-bold uppercase nb-muted">Topics Done</p>
-          <p id="todayStatDone" class="font-display font-bold text-lg sm:text-xl mt-0.5">0 / 35</p>
+      <!-- Today's Workout Strip -->
+      <div class="nb-card rounded-md p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 nb-accent-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6 7v10"/><path d="M18 7v10"/></svg>
+            <span class="font-display font-bold text-sm">Today's Workout</span>
+          </div>
+          <span id="workoutStatusBadge" class="px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-elevated">
+            Pending
+          </span>
         </div>
-        <div class="nb-elevated rounded p-3 text-center">
-          <p class="font-mono text-[10px] font-bold uppercase nb-muted">66-Day Run</p>
-          <p id="todayStatHabitDays" class="font-display font-bold text-lg sm:text-xl mt-0.5">0 / 66</p>
+
+        <!-- Normal Day Workout Actions -->
+        <div id="workoutNormalActions" class="flex flex-wrap items-center gap-2">
+          <button id="btnWorkoutFull" type="button" class="min-h-[44px] flex-1 sm:flex-none px-4 py-2 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">
+            Done 20m Workout
+          </button>
+          <button id="btnWorkoutReset" type="button" class="min-h-[44px] px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold cursor-pointer">
+            5m Floor Reset
+          </button>
+          <button id="btnWorkoutTimerToggle" type="button" class="min-h-[44px] px-3 py-2 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer ml-auto tabular-nums">
+            20:00 Timer
+          </button>
         </div>
-        <div class="nb-elevated rounded p-3 text-center">
-          <p class="font-mono text-[10px] font-bold uppercase nb-muted">Today State</p>
-          <p id="todayStatState" class="font-display font-bold text-sm sm:text-base mt-1">Pending</p>
+
+        <!-- Delivery / Sunday Guilt-Free Rest Badge -->
+        <div id="workoutDeliveryInfo" class="hidden flex items-center justify-between gap-2 nb-elevated rounded px-3.5 py-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-xs font-bold">D</span>
+            <span class="font-mono text-xs font-semibold">Delivery Shift Rest — Streak Protected</span>
+          </div>
+          <button id="btnOverrideWorkout" type="button" class="font-mono text-[11px] underline nb-muted cursor-pointer">
+            Log anyway
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: TRACKER (SIMPLE CHECKLIST + CUSTOM LINKS) ==================== -->
-    <section id="view-tracker" class="hidden space-y-5">
-      <!-- Header + Add Custom Resource Form -->
-      <div class="nb-card nb-hard rounded-md p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- ==================== VIEW 2: TRACKER (CHECKLIST) ==================== -->
+    <section id="view-tracker" class="hidden space-y-4">
+      <div class="nb-card rounded-md p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold uppercase">No Fluff Checklist</span>
-            <h2 class="font-display font-bold text-2xl mt-1">My Study Tracker</h2>
+            <h2 class="font-display font-bold text-xl">Study Tracker</h2>
+            <p id="trackerProgressLine" class="font-mono text-xs nb-muted">0 / 35 Completed</p>
           </div>
-          <span id="trackerProgressPill" class="px-3 py-1.5 rounded nb-elevated font-mono text-xs font-bold">
-            0 / 35 Done
-          </span>
+          <button id="btnToggleAddTopic" type="button" class="min-h-[42px] px-3.5 py-2 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Topic</span>
+          </button>
         </div>
 
-        <!-- Add Custom YouTube / W3Schools / Odin Item -->
-        <form id="formAddTopic" class="nb-elevated rounded p-3.5 space-y-2.5">
-          <p class="font-mono text-[11px] font-bold uppercase nb-accent-text">+ Add YouTube Video, W3Schools, or Odin Module</p>
+        <!-- Collapsible Add Form -->
+        <form id="addTopicPanel" class="hidden nb-elevated rounded p-3.5 space-y-2.5">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              id="inputNewTitle"
-              type="text"
-              required
-              placeholder="e.g. Traversy React Crash Course (YouTube)"
-              class="min-h-[44px] px-3 py-2 rounded nb-page border-2 nb-border text-sm font-medium focus:outline-none"
-            />
-            <input
-              id="inputNewUrl"
-              type="url"
-              placeholder="Optional URL (https://youtu.be/... or odin)"
-              class="min-h-[44px] px-3 py-2 rounded nb-page border-2 nb-border text-sm font-medium focus:outline-none"
-            />
+            <input id="inputNewTitle" type="text" required placeholder="Topic or video title..." class="min-h-[42px] px-3 py-2 rounded nb-page border-2 nb-border text-sm font-medium focus:outline-none" />
+            <input id="inputNewUrl" type="url" placeholder="Optional URL (YouTube, Odin, W3Schools)" class="min-h-[42px] px-3 py-2 rounded nb-page border-2 nb-border text-sm font-medium focus:outline-none" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="selectNewPhase" class="min-h-[42px] px-3 py-2 rounded nb-page border-2 nb-border font-mono text-xs font-bold">
-              <!-- Populated by JS -->
-            </select>
-            <select id="selectNewSource" class="min-h-[42px] px-3 py-2 rounded nb-page border-2 nb-border font-mono text-xs font-bold">
+            <select id="selectNewPhase" class="min-h-[40px] px-2.5 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold"></select>
+            <select id="selectNewSource" class="min-h-[40px] px-2.5 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs font-bold">
               <option value="YouTube">YouTube</option>
               <option value="Odin Project">Odin Project</option>
               <option value="W3Schools">W3Schools</option>
               <option value="Docs">Docs</option>
               <option value="Project">Project</option>
             </select>
-            <button type="submit" class="min-h-[42px] px-4 py-2 rounded nb-cta nb-hard-sm nb-press font-mono text-xs font-bold cursor-pointer ml-auto">
-              Add Item +
+            <button type="submit" class="min-h-[40px] px-4 py-1.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer ml-auto">
+              Save Item
             </button>
           </div>
         </form>
 
-        <!-- Search & Filter -->
+        <!-- Clean Filter Row: To Do / Done / All + Source + Search -->
         <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="trackerSearchInput"
-            type="text"
-            placeholder="Search topics or paste source (YouTube, Odin, W3Schools)..."
-            class="flex-1 min-h-[44px] px-3.5 py-2 rounded nb-elevated text-sm font-medium focus:outline-none"
-          />
-          <select id="trackerFilterSelect" class="min-h-[44px] px-3 py-2 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">
-            <option value="all">All Topics</option>
-            <option value="pending">To Do</option>
-            <option value="done">Done ✓</option>
-            <option value="YouTube">Source: YouTube</option>
-            <option value="Odin Project">Source: Odin Project</option>
-            <option value="W3Schools">Source: W3Schools</option>
-            <option value="Docs">Source: Docs</option>
-            <option value="Project">Source: Project</option>
+          <div class="nb-elevated rounded p-1 grid grid-cols-3 gap-1 shrink-0" role="tablist" aria-label="Filter status">
+            <button type="button" data-status="pending" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">To Do</button>
+            <button type="button" data-status="done" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">Done</button>
+            <button type="button" data-status="all" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">All</button>
+          </div>
+          <select id="trackerSourceFilter" class="min-h-[42px] px-2.5 py-2 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">
+            <option value="all">All Sources</option>
+            <option value="YouTube">YouTube</option>
+            <option value="Odin Project">Odin Project</option>
+            <option value="W3Schools">W3Schools</option>
+            <option value="Docs">Docs</option>
+            <option value="Project">Project</option>
           </select>
+          <input id="trackerSearchInput" type="text" placeholder="Search topics..." class="flex-1 min-h-[42px] px-3 py-2 rounded nb-elevated text-sm font-medium focus:outline-none" />
         </div>
       </div>
 
-      <!-- Checklist Groups -->
-      <div id="trackerContainer" class="space-y-5">
+      <div id="trackerContainer" class="space-y-4">
         <!-- Populated by JS -->
       </div>
 
-      <div id="trackerEmpty" class="hidden nb-card rounded-md p-8 text-center space-y-2">
-        <p class="font-mono text-xs font-bold nb-accent-text uppercase">No Topics Found</p>
-        <p class="text-sm nb-muted">Try clearing your search/filter or add a new item above.</p>
+      <div id="trackerEmpty" class="hidden nb-card rounded-md p-8 text-center space-y-1.5">
+        <p class="font-mono text-xs font-bold nb-accent-text uppercase">No Topics Match</p>
+        <p class="text-sm nb-muted">Switch status tab or clear your search filter.</p>
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: 66-DAY HABIT GRID & GOOGLE SYNC ==================== -->
-    <section id="view-habit" class="hidden space-y-5">
-      <!-- 66-Day Grid Card -->
-      <div class="nb-card nb-hard rounded-md p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <!-- ==================== VIEW 3: DUAL 66-DAY GRID ==================== -->
+    <section id="view-habit" class="hidden space-y-4">
+      <div class="nb-card rounded-md p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold uppercase">Never Miss Twice Engine</span>
-            <h2 class="font-display font-bold text-2xl sm:text-3xl mt-1.5">66-Day Consistency Grid</h2>
+            <h2 class="font-display font-bold text-xl sm:text-2xl">66-Day Dual Habit Grid</h2>
+            <p class="font-mono text-xs nb-muted">Never Miss Twice • 1-day Grace Shield • D protects workout</p>
           </div>
-          <div id="habitStreakBadge" class="px-3 py-2 rounded nb-elevated font-mono text-xs font-bold self-start">
-            🔥 0-Day Streak
+          <button id="btnPrintWallSheet" type="button" class="min-h-[40px] px-3 py-1.5 rounded nb-elevated nb-press font-mono text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Print 66-Day Wall Sheet</span>
+          </button>
+        </div>
+
+        <!-- View Mode Toggle: Both | Coding | Workout -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="nb-elevated rounded p-1 grid grid-cols-3 gap-1 w-full sm:w-auto" role="tablist" aria-label="Grid track toggle">
+            <button type="button" data-grid="both" class="js-grid-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">Both</button>
+            <button type="button" data-grid="coding" class="js-grid-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">Coding</button>
+            <button type="button" data-grid="workout" class="js-grid-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">Workout</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] font-bold">
+            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded-sm habit-full inline-block border nb-border"></span> Full</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded-sm habit-sprint inline-block border nb-border"></span> Sprint</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded-sm habit-delivery inline-flex items-center justify-center border nb-border text-[9px]">D</span> Delivery</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded-sm habit-grace inline-block border"></span> Grace</span>
           </div>
         </div>
 
-        <div id="habitGraceAlert" class="rounded p-3.5 font-mono text-xs font-semibold leading-relaxed">
-          <!-- Populated by JS -->
+        <!-- Coding 66-Day Grid -->
+        <div id="codingGridSection" class="nb-elevated rounded-md p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-bold text-sm">Full-Stack Coding</span>
+            <span id="codingGridStats" class="font-mono text-xs font-bold nb-accent-text">0d streak • 0/66</span>
+          </div>
+          <div id="codingGrid66" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5"></div>
         </div>
 
-        <!-- Legend -->
-        <div class="flex flex-wrap items-center gap-4 font-mono text-xs font-bold">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded-sm habit-full inline-block border-2 nb-border"></span> Full Session
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded-sm habit-sprint inline-block border-2 nb-border"></span> 10-Min Sprint
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded-sm habit-grace inline-block border-2"></span> Grace Shield
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-4 h-4 rounded-sm habit-missed inline-block border-2 nb-border"></span> Missed
-          </span>
-        </div>
-
-        <!-- 66 Cells -->
-        <div id="habitGrid66" class="grid grid-cols-6 sm:grid-cols-11 gap-2">
-          <!-- Populated by JS -->
+        <!-- Workout 66-Day Grid -->
+        <div id="workoutGridSection" class="nb-elevated rounded-md p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-bold text-sm">Workout / Reset</span>
+            <span id="workoutGridStats" class="font-mono text-xs font-bold">0d streak • 0/66</span>
+          </div>
+          <div id="workoutGrid66" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5"></div>
         </div>
 
         <p id="habitCellInspector" class="font-mono text-xs nb-muted">
-          Tap any square to see its date and session state.
+          Tap any square to inspect date and logged status.
         </p>
-
-        <!-- Stats -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-          <div class="nb-elevated rounded p-3">
-            <p class="font-mono text-[10px] font-bold uppercase nb-muted">Current Streak</p>
-            <p id="habitStatCurrent" class="font-display font-bold text-xl">0d</p>
-          </div>
-          <div class="nb-elevated rounded p-3">
-            <p class="font-mono text-[10px] font-bold uppercase nb-muted">Best Streak</p>
-            <p id="habitStatBest" class="font-display font-bold text-xl">0d</p>
-          </div>
-          <div class="nb-elevated rounded p-3">
-            <p class="font-mono text-[10px] font-bold uppercase nb-muted">Full Sessions</p>
-            <p id="habitStatFull" class="font-display font-bold text-xl">0</p>
-          </div>
-          <div class="nb-elevated rounded p-3">
-            <p class="font-mono text-[10px] font-bold uppercase nb-muted">10-Min Sprints</p>
-            <p id="habitStatSprint" class="font-display font-bold text-xl">0</p>
-          </div>
-        </div>
       </div>
 
-      <!-- Recent Check-In Log -->
-      <div class="nb-card rounded-md p-5 space-y-3">
-        <h3 class="font-display font-bold text-lg">Recent Daily Check-Ins</h3>
-        <div id="sessionHistoryList" class="space-y-2">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
-      <!-- Google Account Sync & Backup Card -->
-      <div class="nb-card rounded-md p-5 sm:p-6 space-y-4">
-        <div>
-          <span class="px-2 py-0.5 rounded nb-cta font-mono text-[10px] font-bold uppercase">Cloud Account</span>
-          <h3 class="font-display font-bold text-xl mt-1.5">Google Login &amp; Drive Sync</h3>
-          <p class="text-xs sm:text-sm nb-muted mt-0.5">
-            Sync your 66-day grid, custom YouTube/Odin/W3Schools checklist, and tomorrow breadcrumbs privately to your Google Drive.
-          </p>
-        </div>
-
-        <div id="habitGooglePanel" class="nb-elevated rounded p-4 space-y-3">
-          <!-- Rendered by JS -->
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t-2 nb-border-soft">
-          <button id="btnExportJson" type="button" class="min-h-[44px] px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold cursor-pointer">
-            Export JSON
-          </button>
-          <label class="min-h-[44px] px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold cursor-pointer inline-flex items-center">
-            Import JSON
-            <input id="inputImportJson" type="file" accept="application/json" class="hidden" />
-          </label>
-          <button type="button" class="js-install-btn hidden min-h-[44px] px-3.5 py-2 rounded nb-cta nb-press font-mono text-xs font-bold cursor-pointer">
-            ⬇ Install App
-          </button>
-          <button id="btnOpenReset" type="button" class="min-h-[44px] px-3.5 py-2 rounded nb-danger-tint nb-press font-mono text-xs font-bold cursor-pointer ml-auto">
-            Reset All Progress
-          </button>
-        </div>
+      <!-- Recent Check-Ins -->
+      <div class="nb-card rounded-md p-4 sm:p-5 space-y-3">
+        <h3 class="font-display font-bold text-base">Recent Log</h3>
+        <div id="sessionHistoryList" class="space-y-2"></div>
       </div>
     </section>
 
   </main>
 
+  <!-- ==================== PRINTABLE 66-DAY WALL SHEET (@media print ONLY) ==================== -->
+  <section id="printableWallSheet" aria-hidden="true">
+    <!-- Populated by JS before/for printing -->
+  </section>
+
   <!-- ==================== FIXED MOBILE BOTTOM NAV (< 768px, 52px+ targets) ==================== -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 nb-elevated border-t-2 nb-border border-x-0 border-b-0 grid grid-cols-3 safe-bottom no-print" aria-label="Mobile navigation">
-    <button type="button" data-view="today" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-bold cursor-pointer">
-      <span class="text-base leading-none">🎯</span><span>Today</span>
+    <button type="button" data-view="today" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-1 font-mono text-[11px] font-bold cursor-pointer">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span>Today</span>
     </button>
-    <button type="button" data-view="tracker" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-bold cursor-pointer">
-      <span class="text-base leading-none">☑️</span><span>Tracker</span>
+    <button type="button" data-view="tracker" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-1 font-mono text-[11px] font-bold cursor-pointer">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Tracker</span>
     </button>
-    <button type="button" data-view="habit" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-bold cursor-pointer">
-      <span class="text-base leading-none">🟩</span><span>66-Day</span>
+    <button type="button" data-view="habit" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-1 font-mono text-[11px] font-bold cursor-pointer">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Grid</span>
     </button>
   </nav>
 
+  <!-- ==================== SETTINGS & CLOUD SYNC MODAL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
+    <div class="nb-card rounded-md max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 border-b-2 nb-border-soft pb-3">
+        <div>
+          <h3 class="font-display font-bold text-xl">Settings &amp; Sync</h3>
+          <p class="font-mono text-xs nb-muted">Google Drive AppData, Backup &amp; PWA</p>
+        </div>
+        <button id="btnCloseSettings" type="button" class="w-9 h-9 rounded nb-elevated font-mono text-xs font-bold cursor-pointer" aria-label="Close settings">
+          <svg class="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Google Drive Sync Panel -->
+      <div id="settingsGooglePanel" class="nb-elevated rounded p-4 space-y-3"></div>
+
+      <!-- Client ID Config Collapsible -->
+      <div class="nb-elevated rounded p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs font-bold uppercase">OAuth Client ID</span>
+          <button id="btnCopyOrigin" type="button" class="font-mono text-[11px] underline nb-accent-text cursor-pointer">Copy Origin</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="inputGoogleClientId" type="text" placeholder="...apps.googleusercontent.com" class="flex-1 min-w-0 px-2.5 py-1.5 rounded nb-page border-2 nb-border font-mono text-xs" />
+          <button id="btnSaveClientId" type="button" class="px-3 py-1.5 rounded nb-cta font-mono text-xs font-bold cursor-pointer">Save</button>
+        </div>
+      </div>
+
+      <!-- Data Portability & PWA -->
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="btnExportJson" type="button" class="min-h-[42px] px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold cursor-pointer">
+          Export JSON
+        </button>
+        <label class="min-h-[42px] px-3.5 py-2 rounded nb-elevated nb-press font-mono text-xs font-bold cursor-pointer inline-flex items-center">
+          Import JSON
+          <input id="inputImportJson" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button type="button" class="js-install-btn hidden min-h-[42px] px-3.5 py-2 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">
+          Install App
+        </button>
+        <button id="btnOpenReset" type="button" class="min-h-[42px] px-3.5 py-2 rounded nb-danger-tint font-mono text-xs font-bold cursor-pointer ml-auto">
+          Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== "WHERE SHOULD TOMORROW START?" MODAL ==================== -->
   <div id="tomorrowModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
-    <div class="nb-card nb-hard rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
+    <div class="nb-card rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="space-y-1">
         <span id="tomorrowModalBadge" class="px-2 py-0.5 rounded nb-cta font-mono text-[10px] font-bold uppercase">
-          Session Logged!
+          Session Logged
         </span>
         <h3 class="font-display font-bold text-xl">Where should tomorrow start?</h3>
         <p class="text-xs sm:text-sm nb-muted">
-          Save a 1-line note and optional YouTube timestamp / Odin / W3Schools link so tomorrow begins in 5 seconds.
+          Save a 1-line breadcrumb and optional link (YouTube timestamp, Odin, W3Schools).
         </p>
       </div>
 
       <div class="space-y-2.5">
-        <input
-          id="inputTomorrowNote"
-          type="text"
-          maxlength="140"
-          placeholder="e.g. Resume Django video at 24:15 & finish models"
-          class="w-full min-h-[46px] px-3.5 py-2 rounded nb-elevated text-sm font-medium focus:outline-none"
-        />
-        <input
-          id="inputTomorrowUrl"
-          type="url"
-          placeholder="Optional link (e.g. https://youtu.be/...?t=1455)"
-          class="w-full min-h-[44px] px-3.5 py-2 rounded nb-elevated text-xs font-mono focus:outline-none"
-        />
+        <input id="inputTomorrowNote" type="text" maxlength="140" placeholder="e.g. Resume Django video at 24:15" class="w-full min-h-[46px] px-3.5 py-2 rounded nb-elevated text-sm font-medium focus:outline-none" />
+        <input id="inputTomorrowUrl" type="url" placeholder="Optional URL (https://youtu.be/...?t=1455)" class="w-full min-h-[44px] px-3.5 py-2 rounded nb-elevated text-xs font-mono focus:outline-none" />
       </div>
 
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" class="js-tomorrow-chip px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">
-          Continue YouTube video
-        </button>
-        <button type="button" class="js-tomorrow-chip px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">
-          Next Odin Project lesson
-        </button>
-        <button type="button" class="js-tomorrow-chip px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">
-          Practice W3Schools exercises
-        </button>
+        <button type="button" class="js-tomorrow-chip px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">Continue YouTube video</button>
+        <button type="button" class="js-tomorrow-chip px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">Next Odin lesson</button>
+        <button type="button" class="js-tomorrow-chip px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">W3Schools practice</button>
       </div>
 
       <div class="flex justify-end gap-2.5 pt-1">
-        <button id="btnSkipTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">
-          Skip
-        </button>
-        <button id="btnSaveTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-sm nb-press font-mono text-xs font-bold cursor-pointer">
-          Save Breadcrumb ✓
-        </button>
+        <button id="btnSkipTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">Skip</button>
+        <button id="btnSaveTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">Save Breadcrumb</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== EDIT TOPIC LINK MODAL ==================== -->
+  <!-- ==================== EDIT TOPIC (LINK + QUICK RECALL NOTE) MODAL ==================== -->
   <div id="editTopicModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
-    <div class="nb-card nb-hard rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
+    <div class="nb-card rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold uppercase">Attach Study Link</span>
-          <h3 id="editTopicTitleLabel" class="font-display font-bold text-lg mt-1.5">Edit Topic Resource</h3>
+          <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold uppercase">Topic Link &amp; Recall</span>
+          <h3 id="editTopicTitleLabel" class="font-display font-bold text-lg mt-1.5">Edit Topic</h3>
         </div>
-        <button id="btnCloseEditTopic" type="button" class="w-9 h-9 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">✕</button>
+        <button id="btnCloseEditTopic" type="button" class="w-9 h-9 rounded nb-elevated font-mono text-xs font-bold cursor-pointer" aria-label="Close">
+          <svg class="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
-      <div class="space-y-2.5">
-        <label class="block font-mono text-xs font-bold uppercase">Resource URL (YouTube, W3Schools, Odin Project)</label>
-        <input
-          id="inputEditTopicUrl"
-          type="url"
-          placeholder="https://www.youtube.com/watch?v=..."
-          class="w-full min-h-[46px] px-3 py-2 rounded nb-elevated font-mono text-xs focus:outline-none"
-        />
+      <div class="space-y-3">
+        <div>
+          <label class="block font-mono text-[11px] font-bold uppercase mb-1">Resource URL</label>
+          <input id="inputEditTopicUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full min-h-[44px] px-3 py-2 rounded nb-elevated font-mono text-xs focus:outline-none" />
+        </div>
+        <div>
+          <label class="block font-mono text-[11px] font-bold uppercase mb-1">Quick Recall Note (2–3 lines for Pocket Mode)</label>
+          <textarea id="inputEditTopicRecall" rows="3" placeholder="e.g. select_related = SQL JOIN for ForeignKey; prefetch_related = 2nd query for M2M." class="w-full p-3 rounded nb-elevated text-xs focus:outline-none"></textarea>
+        </div>
       </div>
 
       <div class="flex justify-end gap-2.5">
         <button id="btnCancelEditTopic" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">Cancel</button>
-        <button id="btnSaveEditTopic" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-sm font-mono text-xs font-bold cursor-pointer">Save Link ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== GOOGLE SYNC SETUP / CONFIG MODAL ==================== -->
-  <div id="googleSetupModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
-    <div class="nb-card nb-hard rounded-md max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <span class="px-2 py-0.5 rounded nb-cta font-mono text-[10px] font-bold uppercase">Google Drive AppData Sync</span>
-          <h3 class="font-display font-bold text-xl mt-1.5">Google Client ID Settings</h3>
-        </div>
-        <button id="btnCloseGoogleModal" type="button" class="w-9 h-9 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">✕</button>
-      </div>
-
-      <div class="nb-elevated rounded p-3.5 space-y-2 text-xs">
-        <p class="font-mono font-bold uppercase nb-accent-text">Authorized Origin</p>
-        <div class="flex items-center gap-2">
-          <input id="currentOriginDisplay" type="text" readonly class="flex-1 min-w-0 px-2.5 py-1.5 rounded nb-page border-2 nb-border font-mono text-[11px]" />
-          <button id="btnCopyOrigin" type="button" class="px-3 py-1.5 rounded nb-card font-mono text-[11px] font-bold cursor-pointer shrink-0">Copy</button>
-        </div>
-      </div>
-
-      <div class="space-y-1.5">
-        <label for="inputGoogleClientId" class="font-mono text-xs font-bold uppercase block">OAuth 2.0 Web Client ID</label>
-        <input id="inputGoogleClientId" type="text" placeholder="1234567890-xxxxx.apps.googleusercontent.com" class="w-full min-h-[44px] px-3 py-2 rounded nb-elevated font-mono text-xs focus:outline-none" />
-      </div>
-
-      <div class="flex flex-wrap justify-end gap-2.5 pt-1">
-        <button id="btnCancelGoogleModal" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">Cancel</button>
-        <button id="btnSaveClientIdAndConnect" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-sm nb-press font-mono text-xs font-bold cursor-pointer">Save &amp; Sign In with Google</button>
+        <button id="btnSaveEditTopic" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">Save</button>
       </div>
     </div>
   </div>
 
   <!-- ==================== SAFE RESET CONFIRMATION MODAL ==================== -->
   <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
-    <div class="nb-card nb-hard rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
+    <div class="nb-card rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="flex items-start justify-between">
         <div>
           <span class="px-2 py-0.5 rounded nb-warning-tint font-mono text-[10px] font-bold uppercase">Confirm Reset</span>
           <h3 class="font-display font-bold text-xl mt-1.5">Clear all local progress?</h3>
         </div>
-        <button id="btnCancelResetX" type="button" class="w-9 h-9 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">✕</button>
+        <button id="btnCancelResetX" type="button" class="w-9 h-9 rounded nb-elevated font-mono text-xs font-bold cursor-pointer" aria-label="Close">
+          <svg class="w-4 h-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <p class="text-sm nb-muted leading-relaxed">
-        This clears completed topics, custom items, 66-day habit entries, and tomorrow's breadcrumb from this browser.
+        This clears completed topics, custom items, both 66-day grids, recall notes, and tomorrow's breadcrumb from this browser.
       </p>
       <div class="flex justify-end gap-2.5">
         <button id="btnCancelReset" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">Cancel</button>
-        <button id="btnConfirmReset" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-sm font-mono text-xs font-bold cursor-pointer">Yes, Clear All</button>
+        <button id="btnConfirmReset" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">Yes, Clear All</button>
       </div>
     </div>
   </div>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast" class="fixed bottom-16 md:bottom-6 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
-    <div class="nb-ink-panel nb-hard-sm rounded px-4 py-2.5 flex items-center gap-2">
-      <span class="w-2.5 h-2.5 rounded-full bg-[#FF6D1F]"></span>
+    <div class="nb-ink-panel rounded px-4 py-2.5 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-[#FF6D1F]"></span>
       <p id="toastText" class="font-mono text-xs font-semibold"></p>
     </div>
   </div>
 
   <!-- ==================== APPLICATION SCRIPTS ==================== -->
-  <script src="./js/config.js?v=6"></script>
-  <script src="./js/curriculum.js?v=6"></script>
-  <script src="./js/google-sync.js?v=6"></script>
-  <script src="./js/app.js?v=6"></script>
+  <script src="./js/config.js?v=7"></script>
+  <script src="./js/curriculum.js?v=7"></script>
+  <script src="./js/google-sync.js?v=7"></script>
+  <script src="./js/app.js?v=7"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* =========================================================================
-   Full-Stack Consistency Tracker (2026)
-   Neo-Brutalist Design System (Light + 1-Tap Dark Mode)
-   Zero soft shadows • Zero horizontal overflow • 48px+ mobile touch targets
+   Cadence — 66-Day System
+   Crisp Neo-Brutalist Technical Minimalism (Light + 1-Tap Dark Mode)
+   Zero blur shadows • 3px hard offset on primary CTAs only • Print Wall Sheet
    ========================================================================= */
 
 :root,
@@ -13,7 +13,7 @@
   --text-ink: #222222;
   --text-muted: #57534E;
   --border-ink: #222222;
-  --border-soft: rgba(34, 34, 34, 0.22);
+  --border-soft: rgba(34, 34, 34, 0.2);
   --accent: #FF6D1F;
   --accent-hover: #E55A10;
   --accent-tint: #FFE2CE;
@@ -30,25 +30,25 @@
 }
 
 [data-theme="dark"] {
-  --bg-page: #141414;
-  --bg-card: #1E1E1E;
-  --bg-elevated: #262626;
-  --bg-header: #141414;
+  --bg-page: #121212;
+  --bg-card: #1C1C1C;
+  --bg-elevated: #242424;
+  --bg-header: #121212;
   --text-ink: #F5F0E6;
-  --text-muted: #ABA69E;
-  --border-ink: #4A463F;
-  --border-soft: rgba(245, 240, 230, 0.16);
+  --text-muted: #A6A096;
+  --border-ink: #333333;
+  --border-soft: rgba(245, 240, 230, 0.14);
   --accent: #FF6D1F;
   --accent-hover: #FF823F;
-  --accent-tint: #3A2216;
+  --accent-tint: #361F13;
   --success: #22C55E;
-  --success-tint: #152D1E;
+  --success-tint: #142A1C;
   --warning: #F59E0B;
-  --warning-tint: #332611;
+  --warning-tint: #2F2410;
   --danger: #F87171;
-  --danger-tint: #361919;
-  --ink-panel: #0D0D0D;
-  --ink-panel-text: #F5F0E6;
+  --danger-tint: #331818;
+  --ink-panel: #F5F0E6;
+  --ink-panel-text: #121212;
   --shadow-color: #000000;
   color-scheme: dark;
 }
@@ -114,16 +114,21 @@ label {
 .nb-warning-tint { background-color: var(--warning-tint); color: var(--warning); border: 2px solid var(--warning); }
 .nb-danger-tint { background-color: var(--danger-tint); color: var(--danger); border: 2px solid var(--danger); }
 
-/* Hard Neo-Brutalist Offset (0px blur) */
-.nb-hard { box-shadow: 4px 4px 0px var(--shadow-color); }
-.nb-hard-sm { box-shadow: 2px 2px 0px var(--shadow-color); }
-
-.nb-press {
+/* Hard 3px offset shadow ONLY on primary CTA buttons */
+.nb-hard-cta {
+  box-shadow: 3px 3px 0px var(--shadow-color);
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
 }
-.nb-press:active {
+.nb-hard-cta:active {
   transform: translate(2px, 2px);
-  box-shadow: none;
+  box-shadow: 1px 1px 0px var(--shadow-color);
+}
+
+.nb-press {
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+.nb-press:active {
+  transform: translateY(1px);
 }
 
 /* Custom Accessible Checkbox */
@@ -153,13 +158,13 @@ label {
   transform: rotate(45deg) translate(-1px, -1px);
 }
 
-/* 66-Day Habit Grid Cells */
+/* 66-Day Dual Habit Grid Cells */
 .habit-cell {
   aspect-ratio: 1 / 1;
   min-height: 24px;
   border: 2px solid var(--border-ink);
   border-radius: 0.25rem;
-  transition: transform 0.1s ease;
+  transition: transform 0.08s ease;
 }
 .habit-cell:hover {
   transform: scale(1.06);
@@ -167,6 +172,7 @@ label {
 .habit-full {
   background-color: #FF6D1F;
   border-color: var(--border-ink);
+  color: #FFFFFF;
 }
 .habit-sprint {
   background: repeating-linear-gradient(
@@ -178,9 +184,14 @@ label {
   );
   border-color: var(--border-ink);
 }
+.habit-delivery {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-ink);
+  color: var(--text-ink);
+}
 .habit-missed {
   background-color: var(--bg-page);
-  opacity: 0.65;
+  opacity: 0.6;
 }
 .habit-grace {
   background: repeating-linear-gradient(
@@ -202,15 +213,6 @@ label {
   outline-offset: 2px;
 }
 
-/* Horizontal Chip Scroller */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
 /* Search Highlight */
 mark.search-hit {
   background-color: var(--accent);
@@ -224,12 +226,51 @@ mark.search-hit {
   outline-offset: 2px;
 }
 
+/* Printable 66-Day Wall Sheet (@media print) */
+#printableWallSheet {
+  display: none;
+}
+
 @media print {
-  .no-print {
-    display: none !important;
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
   }
   body {
     background: #FFFFFF !important;
-    color: #222222 !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #printableWallSheet {
+    display: block !important;
+    color: #000000 !important;
+    background: #FFFFFF !important;
+  }
+  .wall-grid {
+    display: grid;
+    grid-template-columns: repeat(22, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .wall-cell {
+    border: 1.5px solid #000000;
+    height: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: "JetBrains Mono", monospace;
+    line-height: 1;
+  }
+  .wall-cell-num {
+    font-size: 7px;
+    opacity: 0.65;
+  }
+  .wall-cell-mark {
+    font-size: 11px;
+    font-weight: 700;
   }
 }
