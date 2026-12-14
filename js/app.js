@@ -469,9 +469,51 @@
   /* =======================================================================
      5. NAVIGATION & INLINE TIMER
      ======================================================================= */
+  const TIMER_STORAGE_KEY = 'hybrid_handbook_timer_v1';
   let timerMinutes = 25;
   let timerSecondsLeft = 25 * 60;
+  let timerEndAt = null;
   let timerInterval = null;
+
+  function saveTimerState() {
+    try {
+      localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify({
+        running: Boolean(timerInterval),
+        presetMins: timerMinutes,
+        remainingSecs: timerSecondsLeft,
+        endAt: timerEndAt
+      }));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function restoreTimerState() {
+    try {
+      const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return;
+      timerMinutes = Number(saved.presetMins) || 25;
+      if (saved.running && saved.endAt) {
+        const diff = Math.ceil((Number(saved.endAt) - Date.now()) / 1000);
+        if (diff > 0) {
+          timerSecondsLeft = diff;
+          timerEndAt = Number(saved.endAt);
+          runTimerTick();
+        } else {
+          timerSecondsLeft = timerMinutes * 60;
+          timerEndAt = null;
+          saveTimerState();
+        }
+      } else {
+        timerSecondsLeft = Math.max(1, Number(saved.remainingSecs) || timerMinutes * 60);
+        timerEndAt = null;
+      }
+    } catch {
+      // Ignore corrupt timer storage
+    }
+  }
 
   function updateTimerUI() {
     const m = String(Math.floor(timerSecondsLeft / 60)).padStart(2, '0');
@@ -491,17 +533,22 @@
   function stopTimer() {
     clearInterval(timerInterval);
     timerInterval = null;
+    if (timerEndAt) {
+      timerSecondsLeft = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+      timerEndAt = null;
+    }
+    saveTimerState();
     updateTimerUI();
   }
 
-  function startTimer(minutes) {
-    stopTimer();
-    if (typeof minutes === 'number') {
-      timerMinutes = minutes;
-      timerSecondsLeft = minutes * 60;
-    }
+  function runTimerTick() {
+    clearInterval(timerInterval);
     timerInterval = setInterval(() => {
-      timerSecondsLeft--;
+      if (timerEndAt) {
+        timerSecondsLeft = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+      } else {
+        timerSecondsLeft--;
+      }
       updateTimerUI();
       if (timerSecondsLeft <= 0) {
         stopTimer();
@@ -510,10 +557,23 @@
         playCompletionBeep();
         showToast('Timer complete! Tap "Done Full Session" or "10-Min Sprint" to log today.');
         timerSecondsLeft = timerMinutes * 60;
+        saveTimerState();
         updateTimerUI();
       }
     }, 1000);
     updateTimerUI();
+  }
+
+  function startTimer(minutes) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    if (typeof minutes === 'number') {
+      timerMinutes = minutes;
+      timerSecondsLeft = minutes * 60;
+    }
+    timerEndAt = Date.now() + timerSecondsLeft * 1000;
+    saveTimerState();
+    runTimerTick();
   }
 
   function switchView(viewName) {
@@ -631,18 +691,28 @@
       if (next) state.lastLessonId = next.id;
     }
 
+    const elapsedMins = Math.max(
+      type === 'full' ? 45 : 10,
+      Math.round((timerMinutes * 60 - timerSecondsLeft) / 60)
+    );
+
     state.sessionHistory = [
       {
         id: `${todayKey}-${Date.now()}`,
         date: todayKey,
         type,
+        durationMins: elapsedMins,
+        topicId: active ? active.id : '',
         topicTitle: active ? active.title : 'Study Session',
+        note: '',
         ts: Date.now()
       },
       ...(state.sessionHistory || [])
     ].slice(0, 30);
 
     stopTimer();
+    timerSecondsLeft = timerMinutes * 60;
+    saveTimerState();
     saveState();
     renderAll();
     openTomorrowModal(type);
@@ -838,17 +908,21 @@
     });
 
     const histEl = document.getElementById('sessionHistoryList');
-    const hist = (state.sessionHistory || []).slice(0, 10);
+    const hist = (state.sessionHistory || []).slice(0, 12);
     if (hist.length === 0) {
       histEl.innerHTML = `<p class="text-xs font-mono nb-muted">No sessions logged yet.</p>`;
     } else {
       histEl.innerHTML = hist.map((s) => `
-        <div class="nb-elevated rounded px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="min-w-0">
-            <span class="font-mono font-bold nb-muted mr-2">${escapeHtml(s.date)}</span>
-            <span class="font-semibold">${escapeHtml(s.topicTitle || 'Study Session')}</span>
+        <div class="nb-elevated rounded px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs">
+          <div class="min-w-0 space-y-0.5">
+            <div>
+              <span class="font-mono font-bold nb-muted mr-2">${escapeHtml(s.date)}</span>
+              <span class="font-semibold">${escapeHtml(s.topicTitle || 'Study Session')}</span>
+              ${s.durationMins ? `<span class="font-mono text-[10px] nb-muted ml-1.5">(${s.durationMins}m)</span>` : ''}
+            </div>
+            ${s.note ? `<p class="font-mono text-[11px] nb-muted truncate">↳ ${escapeHtml(s.note)}</p>` : ''}
           </div>
-          <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${s.type === 'full' ? 'nb-cta' : 'nb-card'}">
+          <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${s.type === 'full' ? 'nb-cta' : 'nb-card'}">
             ${s.type === 'full' ? 'FULL ✓' : '10m SPRINT ⚡'}
           </span>
         </div>
@@ -960,6 +1034,7 @@
     document.getElementById('btnTimerReset').addEventListener('click', () => {
       stopTimer();
       timerSecondsLeft = timerMinutes * 60;
+      saveTimerState();
       updateTimerUI();
     });
     document.getElementById('btnTimerBeep').addEventListener('click', () => {
@@ -1091,11 +1166,16 @@
       });
     });
     document.getElementById('btnSaveTomorrow').addEventListener('click', () => {
-      state.tomorrowNote = document.getElementById('inputTomorrowNote').value.trim();
-      state.tomorrowUrl = document.getElementById('inputTomorrowUrl').value.trim();
+      const note = document.getElementById('inputTomorrowNote').value.trim();
+      const url = document.getElementById('inputTomorrowUrl').value.trim();
+      state.tomorrowNote = note;
+      state.tomorrowUrl = url;
       state.tomorrowNoteUpdatedAt = Date.now();
+      if (state.sessionHistory && state.sessionHistory.length > 0 && state.sessionHistory[0].date === getTodayKey()) {
+        state.sessionHistory[0].note = note;
+      }
       saveState();
-      renderTodayView();
+      renderAll();
       closeTomorrowModal();
       showToast('Tomorrow’s breadcrumb saved!');
     });
@@ -1199,14 +1279,39 @@
 
     if ('serviceWorker' in navigator && isSafeHost) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.update().catch(() => {});
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                nw.postMessage('SKIP_WAITING');
+                showToast('Updated to latest version!');
+              }
+            });
+          });
+        }).catch(() => {});
       });
     }
+
+    // Flush any pending Google Drive sync on background / tab close
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && GoogleSync) {
+        GoogleSync.flushPendingSync(() => state, (m) => applyMergedCloudState(m));
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (GoogleSync) {
+        GoogleSync.flushPendingSync(() => state, (m) => applyMergedCloudState(m));
+      }
+    });
   }
 
   window.__TRACKER_TEST__ = { computeHabitStats };
 
   applyTheme(state.theme);
+  restoreTimerState();
   populatePhaseSelect();
   renderAll();
   switchView('today');
@@ -1215,5 +1320,8 @@
 
   if (GoogleSync) {
     GoogleSync.subscribe(renderGoogleSyncUI);
+    if (GoogleSync.getStatus().signedIn && navigator.onLine) {
+      GoogleSync.syncNow(state, (m) => applyMergedCloudState(m));
+    }
   }
 })();

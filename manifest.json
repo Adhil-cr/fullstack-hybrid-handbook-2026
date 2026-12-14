@@ -1,13 +1,13 @@
 {
-  "name": "Full-Stack Hybrid Engineering Handbook (2026)",
-  "short_name": "DevHandbook",
-  "description": "Interactive 7-phase, 35-lesson full-stack engineering roadmap with quizzes, request flow simulator, focus timer, and Google Drive cloud sync.",
+  "name": "Study Tracker — 66-Day Consistency",
+  "short_name": "StudyTracker",
+  "description": "Zero-fluff daily study & consistency tracker for YouTube, W3Schools, and The Odin Project with Never-Miss-Twice streaks and Google Drive sync.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#FAF3E1",
-  "theme_color": "#222222",
+  "theme_color": "#FAF3E1",
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -29,4 +29,3 @@
     }
   ]
 }
-

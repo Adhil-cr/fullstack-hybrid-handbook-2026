@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Consistency &amp; Study Tracker (2026)</title>
+  <title>Study Tracker — 66-Day Consistency</title>
 
   <!-- PWA & Mobile App Meta Tags -->
   <meta name="theme-color" content="#FAF3E1" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="DevTracker" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="StudyTracker" />
+  <link rel="manifest" href="./manifest.json?v=6" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=6" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=6" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=6" />
 
   <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,7 +41,7 @@
   </script>
 
   <!-- Neo-Brutalist Design System -->
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 
   <!-- Google Identity Services -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -54,12 +54,20 @@
     <div class="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2.5">
       <!-- Brand -->
       <button type="button" data-view="today" class="js-nav-tab flex items-center gap-2.5 min-w-0 text-left cursor-pointer">
-        <span class="w-9 h-9 nb-cta nb-hard-sm rounded flex items-center justify-center font-display font-bold text-sm shrink-0">
-          26
-        </span>
+        <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="6" y="6" width="52" height="52" rx="10" fill="#222222"/>
+          <rect x="3" y="3" width="52" height="52" rx="10" fill="#F5E7C6" stroke="#222222" stroke-width="3"/>
+          <rect x="10" y="10" width="17" height="17" rx="3" fill="#FF6D1F" stroke="#222222" stroke-width="2.5"/>
+          <rect x="31" y="10" width="17" height="17" rx="3" fill="#222222" stroke="#222222" stroke-width="2.5"/>
+          <rect x="10" y="31" width="17" height="17" rx="3" fill="#FF6D1F" stroke="#222222" stroke-width="2.5"/>
+          <rect x="31" y="31" width="17" height="17" rx="3" fill="#FF6D1F" stroke="#222222" stroke-width="2.5"/>
+          <path d="M35.5 18.5 L38.5 21.5 L44 15" fill="none" stroke="#FAF3E1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 39.5 L18 43 L22.5 36.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M40.5 34.5 L37 39.8 H41 L38.5 44.5 L43.5 38.8 H39.5 Z" fill="#FFFFFF"/>
+        </svg>
         <div class="min-w-0">
           <p class="font-display font-bold text-sm sm:text-base leading-none truncate">STUDY TRACKER</p>
-          <p class="font-mono text-[10px] nb-muted uppercase tracking-wider mt-0.5 truncate">Show Up Daily</p>
+          <p class="font-mono text-[10px] nb-muted uppercase tracking-wider mt-0.5 truncate">66-Day Consistency</p>
         </div>
       </button>
 
@@ -576,9 +584,9 @@
   </div>
 
   <!-- ==================== APPLICATION SCRIPTS ==================== -->
-  <script src="./js/config.js"></script>
-  <script src="./js/curriculum.js"></script>
-  <script src="./js/google-sync.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/config.js?v=6"></script>
+  <script src="./js/curriculum.js?v=6"></script>
+  <script src="./js/google-sync.js?v=6"></script>
+  <script src="./js/app.js?v=6"></script>
 </body>
 </html>

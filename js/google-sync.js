@@ -9,6 +9,7 @@ window.GoogleCloudSync = (function () {
 
   const CLIENT_ID_STORAGE = 'hybrid_handbook_google_client_id';
   const PROFILE_STORAGE = 'hybrid_handbook_google_profile';
+  const SESSION_STORAGE = 'hybrid_handbook_google_session';
   const SCOPES = [
     'https://www.googleapis.com/auth/drive.appdata',
     'https://www.googleapis.com/auth/userinfo.profile',
@@ -23,6 +24,44 @@ window.GoogleCloudSync = (function () {
   let syncStatus = 'idle'; // idle | syncing | synced | error | offline | reconnect
   let lastSyncedAt = null;
   let syncTimer = null;
+  let hasPendingSync = false;
+
+  function saveSession() {
+    try {
+      if (accessToken && tokenExpiresAt > Date.now() + 15000) {
+        localStorage.setItem(SESSION_STORAGE, JSON.stringify({
+          accessToken,
+          tokenExpiresAt,
+          driveFileId,
+          lastSyncedAt
+        }));
+      } else {
+        localStorage.removeItem(SESSION_STORAGE);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function restoreSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_STORAGE);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (s && s.accessToken && Number(s.tokenExpiresAt) > Date.now() + 20000) {
+        accessToken = s.accessToken;
+        tokenExpiresAt = Number(s.tokenExpiresAt);
+        driveFileId = s.driveFileId || null;
+        lastSyncedAt = s.lastSyncedAt || null;
+        syncStatus = 'synced';
+      } else {
+        localStorage.removeItem(SESSION_STORAGE);
+        if (getSavedProfile()) syncStatus = 'reconnect';
+      }
+    } catch {
+      localStorage.removeItem(SESSION_STORAGE);
+    }
+  }
 
   const listeners = new Set();
 
@@ -137,6 +176,7 @@ window.GoogleCloudSync = (function () {
             accessToken = resp.access_token;
             const ttl = Number(resp.expires_in) || 3600;
             tokenExpiresAt = Date.now() + ttl * 1000;
+            saveSession();
             onTokenReceived(resp);
           } else {
             onError(new Error((resp && (resp.error_description || resp.error)) || 'Authorization failed'));
@@ -185,7 +225,9 @@ window.GoogleCloudSync = (function () {
     });
     if (res.status === 401) {
       accessToken = null;
+      tokenExpiresAt = 0;
       syncStatus = 'reconnect';
+      saveSession();
       notify();
       throw new Error('TOKEN_EXPIRED');
     }
@@ -242,6 +284,7 @@ window.GoogleCloudSync = (function () {
     const created = await res.json();
     if (created && created.id) {
       driveFileId = created.id;
+      saveSession();
     }
     return created;
   }
@@ -367,6 +410,8 @@ window.GoogleCloudSync = (function () {
               await uploadStateFile(merged);
               syncStatus = 'synced';
               lastSyncedAt = Date.now();
+              hasPendingSync = false;
+              saveSession();
               notify();
               if (typeof onSynced === 'function') onSynced(merged, profile);
               resolve({ state: merged, profile });
@@ -413,6 +458,8 @@ window.GoogleCloudSync = (function () {
           await uploadStateFile(merged);
           syncStatus = 'synced';
           lastSyncedAt = Date.now();
+          hasPendingSync = false;
+          saveSession();
           notify();
           if (typeof onMerged === 'function') onMerged(merged);
           return merged;
@@ -421,6 +468,8 @@ window.GoogleCloudSync = (function () {
       await uploadStateFile(localState);
       syncStatus = 'synced';
       lastSyncedAt = Date.now();
+      hasPendingSync = false;
+      saveSession();
       notify();
       return localState;
     } catch (err) {
@@ -432,14 +481,22 @@ window.GoogleCloudSync = (function () {
 
   function scheduleSync(getStateFn, onMerged) {
     if (!isSignedIn()) return;
+    hasPendingSync = true;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       syncNow(getStateFn(), onMerged);
     }, 1500);
   }
 
+  function flushPendingSync(getStateFn, onMerged) {
+    if (!hasPendingSync || !isSignedIn()) return;
+    clearTimeout(syncTimer);
+    syncNow(getStateFn(), onMerged);
+  }
+
   function signOut() {
     clearTimeout(syncTimer);
+    hasPendingSync = false;
     const tokenToRevoke = accessToken;
     accessToken = null;
     tokenExpiresAt = 0;
@@ -447,6 +504,7 @@ window.GoogleCloudSync = (function () {
     syncStatus = 'idle';
     lastSyncedAt = null;
     saveProfile(null);
+    saveSession();
     if (tokenToRevoke && isGisReady()) {
       try {
         window.google.accounts.oauth2.revoke(tokenToRevoke, () => {});
@@ -457,6 +515,8 @@ window.GoogleCloudSync = (function () {
     notify();
   }
 
+  restoreSession();
+
   return {
     getClientId,
     setClientId,
@@ -465,6 +525,7 @@ window.GoogleCloudSync = (function () {
     signIn,
     signOut,
     syncNow,
-    scheduleSync
+    scheduleSync,
+    flushPendingSync
   };
 })();
