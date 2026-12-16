@@ -1,13 +1,14 @@
 /* =========================================================================
    Cadence — 66-Day System
-   3-Gear Day Switcher + Dual-Track (Coding & Workout) + Pocket Mode + Sync
+   HTML5 Mastery Course #1 + Guided 1-2-3 Today Flow + Dual Habit Grids
    ========================================================================= */
 
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'cadence_2026_v6';
+  const STORAGE_KEY = 'cadence_2026_v7';
   const LEGACY_KEYS = [
+    'cadence_2026_v6',
     'hybrid_handbook_2026_v5',
     'hybrid_handbook_2026_v4',
     'hybrid_handbook_2026_v3',
@@ -15,7 +16,7 @@
   ];
   const TIMER_STORAGE_KEY = 'cadence_timer_v2';
 
-  const { PHASES, TOPICS } = window.HANDBOOK_DATA;
+  const { HTML5_DAYS = [], HTML5_PROJECTS = [], PHASES = [], TOPICS = [] } = window.HANDBOOK_DATA;
   const GoogleSync = window.GoogleCloudSync;
 
   /* =======================================================================
@@ -25,11 +26,7 @@
     sun: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
     moon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     volOn: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
-    volOff: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
-    ext: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
-    link: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
-    target: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
-    trash: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+    volOff: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
   };
 
   /* =======================================================================
@@ -57,11 +54,6 @@
     return toDateKey(new Date());
   }
 
-  /**
-   * Computes Never-Miss-Twice streak & Grace Shield status.
-   * For Workout track: 'delivery' (D) acts as a protected rest day
-   * that preserves the streak without triggering a miss.
-   */
   function computeHabitStats(habitLog, startDateKey, todayKey) {
     const log = habitLog || {};
     const start = startDateKey || todayKey;
@@ -166,11 +158,11 @@
       topicLinks: {},
       topicRecall: {},
       hiddenTopics: {},
-      dayGearByDate: {},        // { "YYYY-MM-DD": "normal" | "delivery" | "sunday" }
-      sessionHistory: [],       // [{ id, date, track, type, durationMins, topicTitle, note, ts }]
-      codingLog: {},            // { "YYYY-MM-DD": "full" | "sprint" }
-      workoutLog: {},           // { "YYYY-MM-DD": "full" | "sprint" | "delivery" }
-      habitLog: {},             // Legacy mirror of codingLog
+      dayGearByDate: {},
+      sessionHistory: [],
+      codingLog: {},
+      workoutLog: {},
+      habitLog: {},
       habitStartDate: today,
       tomorrowNote: '',
       tomorrowUrl: '',
@@ -179,13 +171,14 @@
       timerSessions: 0,
       beepEnabled: true,
       theme: getPreferredTheme(),
-      lastLessonId: 'l-1',
+      lastLessonId: 'html5-d1',
       updatedAt: Date.now()
     };
   }
 
   function normalizeState(parsed) {
     const def = getDefaultState();
+    const mastered = parsed.mastered || {};
     const codingLog =
       parsed.codingLog && typeof parsed.codingLog === 'object'
         ? { ...parsed.codingLog }
@@ -203,8 +196,14 @@
     const allDates = Array.from(new Set([...Object.keys(codingLog), ...Object.keys(workoutLog)])).sort();
     const inferredStart = allDates.length ? allDates[0] : def.habitStartDate;
 
+    // Promote unstarted default 'l-1' to 'html5-d1'
+    let lastLessonId = parsed.lastLessonId || 'html5-d1';
+    if (lastLessonId === 'l-1' && !mastered['l-1']) {
+      lastLessonId = 'html5-d1';
+    }
+
     return {
-      mastered: parsed.mastered || {},
+      mastered,
       milestones: parsed.milestones || {},
       customTopics: Array.isArray(parsed.customTopics) ? parsed.customTopics : [],
       topicLinks: parsed.topicLinks && typeof parsed.topicLinks === 'object' ? parsed.topicLinks : {},
@@ -223,7 +222,7 @@
       timerSessions: Number(parsed.timerSessions) || 0,
       beepEnabled: parsed.beepEnabled !== false,
       theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : def.theme,
-      lastLessonId: parsed.lastLessonId || 'l-1',
+      lastLessonId,
       updatedAt: Number(parsed.updatedAt) || Date.now()
     };
   }
@@ -250,8 +249,10 @@
   let searchQuery = '';
   let statusFilter = 'pending'; // 'pending' | 'done' | 'all'
   let sourceFilter = 'all';
-  let gridMode = 'both';        // 'both' | 'coding' | 'workout'
+  let gridMode = 'both';
   let editingTopicId = null;
+  let todayDetailsOpen = false;
+  const expandedTopicIds = {};
 
   function saveState({ skipCloud = false } = {}) {
     state.habitLog = state.codingLog;
@@ -274,7 +275,7 @@
   }
 
   /* =======================================================================
-     4. UTILITIES
+     4. UTILITIES & TOPIC MERGING
      ======================================================================= */
   function escapeHtml(str) {
     return String(str)
@@ -300,19 +301,19 @@
   }
 
   function getAllTopics() {
-    const starter = TOPICS.filter((t) => !state.hiddenTopics[t.id]).map((t) => ({
-      ...t,
-      isCustom: false,
-      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : t.url,
-      recall: state.topicRecall[t.id] || ''
-    }));
-    const custom = (state.customTopics || []).map((t) => ({
-      ...t,
-      isCustom: true,
-      url: state.topicLinks[t.id] !== undefined ? state.topicLinks[t.id] : (t.url || ''),
-      recall: state.topicRecall[t.id] || ''
-    }));
-    return [...starter, ...custom];
+    const enrich = (item, isCustom = false) => ({
+      ...item,
+      isCustom,
+      url: state.topicLinks[item.id] !== undefined ? state.topicLinks[item.id] : (item.url || ''),
+      recall: state.topicRecall[item.id] || ''
+    });
+
+    const days = HTML5_DAYS.filter((t) => !state.hiddenTopics[t.id]).map((t) => enrich(t, false));
+    const projects = HTML5_PROJECTS.filter((t) => !state.hiddenTopics[t.id]).map((t) => enrich(t, false));
+    const upcoming = TOPICS.filter((t) => !state.hiddenTopics[t.id]).map((t) => enrich(t, false));
+    const custom = (state.customTopics || []).map((t) => enrich(t, true));
+
+    return [...days, ...projects, ...custom, ...upcoming];
   }
 
   function getActiveTopic() {
@@ -396,13 +397,62 @@
     }
   }
 
+  function buildStudyDetailsHtml(topic) {
+    const blocks = [];
+    if (topic.deliverable) {
+      blocks.push(`
+        <div>
+          <p class="font-mono text-[10px] font-bold uppercase nb-accent-text mb-1">Daily Deliverable</p>
+          <p class="text-xs sm:text-sm font-semibold">${escapeHtml(topic.deliverable)}</p>
+        </div>
+      `);
+    }
+    if (Array.isArray(topic.theory) && topic.theory.length > 0) {
+      blocks.push(`
+        <div>
+          <p class="font-mono text-[10px] font-bold uppercase nb-muted mb-1">Theory Topics</p>
+          <ul class="list-disc list-inside space-y-1 text-xs leading-relaxed">
+            ${topic.theory.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
+          </ul>
+        </div>
+      `);
+    }
+    if (topic.exercise) {
+      blocks.push(`
+        <div class="p-2.5 rounded nb-page border-2 nb-border">
+          <p class="font-mono text-[10px] font-bold uppercase nb-accent-text mb-0.5">Practical Lab</p>
+          <p class="text-xs leading-relaxed">${escapeHtml(topic.exercise)}</p>
+        </div>
+      `);
+    }
+    if (Array.isArray(topic.errata) && topic.errata.length > 0) {
+      blocks.push(`
+        <div class="p-2.5 rounded nb-warning-tint">
+          <p class="font-mono text-[10px] font-bold uppercase mb-0.5">Handbook Errata Fixes</p>
+          <ul class="list-disc list-inside space-y-0.5 text-xs">
+            ${topic.errata.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
+          </ul>
+        </div>
+      `);
+    }
+    if (topic.recall && topic.recall.trim()) {
+      blocks.push(`
+        <div>
+          <p class="font-mono text-[10px] font-bold uppercase nb-muted mb-0.5">Quick Recall Note</p>
+          <p class="text-xs leading-relaxed">${escapeHtml(topic.recall)}</p>
+        </div>
+      `);
+    }
+    return blocks.join('');
+  }
+
   /* =======================================================================
      5. 3-GEAR DAY SYSTEM
      ======================================================================= */
   const GEAR_META = {
     normal: {
       defaultMins: 45,
-      hint: 'Mon-Sat Normal: 5:40 PM 20m Workout + 6:45 PM 45-75m Coding',
+      hint: 'Normal Day: 5:40 PM 20m Workout + 6:45 PM 45-75m Study',
       primaryLabel: 'Log Full Session',
       primaryType: 'full',
       altLabel: 'Or log 10m Sprint',
@@ -410,7 +460,7 @@
     },
     delivery: {
       defaultMins: 10,
-      hint: 'Delivery Day (Home 8:00 PM): Workout Rest "D" + 10m Coding Sprint',
+      hint: 'Delivery Day (Home 8:00 PM): Workout Rest "D" + 10m Sprint',
       primaryLabel: 'Log 10m Sprint',
       primaryType: 'sprint',
       altLabel: 'Or log Full Session',
@@ -520,12 +570,10 @@
     document.getElementById('btnTimerToggle').textContent = timerInterval ? 'Pause' : 'Start';
     document.getElementById('timerBeepIconWrap').innerHTML = state.beepEnabled ? ICONS.volOn : ICONS.volOff;
 
-    document.querySelectorAll('.js-timer-preset').forEach((btn) => {
-      const mins = Number(btn.dataset.mins);
-      btn.className = mins === timerMinutes
-        ? 'js-timer-preset px-2.5 py-1 rounded border-2 nb-cta font-mono text-[11px] font-bold cursor-pointer'
-        : 'js-timer-preset px-2.5 py-1 rounded border-2 nb-border nb-page font-mono text-[11px] font-bold cursor-pointer';
-    });
+    const sel = document.getElementById('selectTimerPreset');
+    if (sel && sel.value !== String(timerMinutes)) {
+      sel.value = String(timerMinutes);
+    }
 
     const wM = String(Math.floor(workoutSecondsLeft / 60)).padStart(2, '0');
     const wS = String(workoutSecondsLeft % 60).padStart(2, '0');
@@ -560,7 +608,7 @@
         state.timerSessions += 1;
         saveState();
         playCompletionBeep();
-        showToast('Focus timer finished! Log your session below.');
+        showToast('Timer complete — tap the orange button below to log today');
         timerSecondsLeft = timerMinutes * 60;
         saveTimerState();
         updateTimerUI();
@@ -596,7 +644,7 @@
         workoutInterval = null;
         workoutSecondsLeft = 20 * 60;
         playCompletionBeep();
-        showToast('20m Workout complete! Tap Done 20m Workout.');
+        showToast('20m Workout complete');
         updateTimerUI();
       }
     }, 1000);
@@ -660,7 +708,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <p class="font-display font-bold text-sm">Google Drive Sync</p>
-            <p class="font-mono text-xs nb-muted mt-0.5">Save your 66-day dual grids, recall notes, and custom links privately.</p>
+            <p class="font-mono text-xs nb-muted mt-0.5">Save your 66-day grids, HTML5 progress, and recall notes privately.</p>
           </div>
           <button type="button" class="js-google-action min-h-[42px] px-4 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer shrink-0">
             Sign in with Google
@@ -682,7 +730,7 @@
     if (status.signedIn) {
       showToast('Syncing with Google Drive...');
       const merged = await GoogleSync.syncNow(state, (m) => applyMergedCloudState(m));
-      if (merged) showToast('Synced to Google Drive!');
+      if (merged) showToast('Synced to Google Drive');
       return;
     }
 
@@ -717,7 +765,7 @@
   }
 
   /* =======================================================================
-     8. NAVIGATION & TODAY VIEW
+     8. NAVIGATION & GUIDED TODAY VIEW
      ======================================================================= */
   function switchView(viewName) {
     currentView = viewName;
@@ -749,13 +797,12 @@
 
     const codingStats = computeHabitStats(state.codingLog, state.habitStartDate, todayKey);
     const workoutStats = computeHabitStats(state.workoutLog, state.habitStartDate, todayKey);
-    const allTopics = getAllTopics();
+    const html5Done = HTML5_DAYS.filter((d) => state.mastered[d.id]).length;
     const active = getActiveTopic();
-    const doneCount = allTopics.filter((t) => state.mastered[t.id]).length;
 
     // Minimal Top Strip
     document.getElementById('stripDate').textContent = todayKey;
-    document.getElementById('stripTopics').textContent = `Topics ${doneCount}/${allTopics.length}`;
+    document.getElementById('stripCourseProgress').textContent = `HTML5 ${html5Done}/${HTML5_DAYS.length}`;
     document.getElementById('stripCodingStreak').textContent = `Code ${codingStats.currentStreak}d`;
     document.getElementById('stripWorkoutStreak').textContent = `Workout ${workoutStats.currentStreak}d`;
 
@@ -765,6 +812,21 @@
       shieldTag.textContent = 'Grace Shield Active';
     } else {
       shieldTag.classList.add('hidden');
+    }
+
+    // Yesterday's Note
+    document.getElementById('todayBreadcrumbText').textContent =
+      state.tomorrowNote && state.tomorrowNote.trim()
+        ? state.tomorrowNote.trim()
+        : 'No note saved yet — finish today to leave tomorrow’s start.';
+
+    const bcLink = document.getElementById('todayBreadcrumbLink');
+    const cleanBcUrl = safeUrl(state.tomorrowUrl);
+    if (cleanBcUrl) {
+      bcLink.href = cleanBcUrl;
+      bcLink.classList.remove('hidden');
+    } else {
+      bcLink.classList.add('hidden');
     }
 
     // 3-Gear Switcher
@@ -777,54 +839,79 @@
     const meta = GEAR_META[gear];
     document.getElementById('gearScheduleHint').textContent = meta.hint;
 
-    // Breadcrumb Single-Row Bar
-    document.getElementById('todayBreadcrumbText').textContent =
-      state.tomorrowNote && state.tomorrowNote.trim()
-        ? state.tomorrowNote.trim()
-        : 'No breadcrumb yet — finish today to leave a starting cue.';
-
-    const bcLink = document.getElementById('todayBreadcrumbLink');
-    const cleanBcUrl = safeUrl(state.tomorrowUrl);
-    if (cleanBcUrl) {
-      bcLink.href = cleanBcUrl;
-      bcLink.classList.remove('hidden');
-    } else {
-      bcLink.classList.add('hidden');
-    }
-
-    // Active Coding Topic + Pocket Recall Card
+    // Active Study Card
     if (active) {
-      const phase = PHASES.find((p) => p.id === active.phaseId) || { badge: 'CUSTOM' };
-      document.getElementById('todayPhaseBadge').textContent = phase.badge;
-      document.getElementById('todaySourceBadge').textContent = active.source || 'Study';
+      const isHtml5Day = active.phaseId === 'html5-course';
+      const isHtml5Proj = active.phaseId === 'html5-projects';
+      const phase = PHASES.find((p) => p.id === active.phaseId);
+
+      document.getElementById('todayPhaseBadge').textContent = isHtml5Day
+        ? `HTML5 • ${active.dayLabel.toUpperCase()} OF ${HTML5_DAYS.length}`
+        : isHtml5Proj
+        ? 'HTML5 PROJECT'
+        : phase
+        ? phase.badge
+        : 'CUSTOM';
+
+      document.getElementById('todaySourceBadge').textContent = active.handbookRef || active.source || 'Study';
       document.getElementById('todayTopicTitle').textContent = active.title;
 
+      const delivEl = document.getElementById('todayDeliverableText');
+      if (active.deliverable) {
+        delivEl.classList.remove('hidden');
+        delivEl.textContent = `Deliverable: ${active.deliverable}`;
+      } else {
+        delivEl.classList.add('hidden');
+      }
+
+      // Details Drawer
+      const detailsWrap = document.getElementById('todayDetailsWrap');
+      const detailsPanel = document.getElementById('todayStudyDetails');
+      const detailsBtn = document.getElementById('btnToggleStudyDetails');
+      const detailsHtml = buildStudyDetailsHtml(active);
+      if (detailsHtml) {
+        detailsWrap.classList.remove('hidden');
+        detailsPanel.innerHTML = detailsHtml;
+        detailsPanel.classList.toggle('hidden', !todayDetailsOpen);
+        detailsBtn.textContent = todayDetailsOpen ? 'Hide Theory & Lab ▴' : 'Show Theory & Lab ▾';
+      } else {
+        detailsWrap.classList.add('hidden');
+      }
+
+      // Link
       const linkEl = document.getElementById('todayTopicLink');
-      const linkText = document.getElementById('todayTopicLinkText');
       const cleanUrl = safeUrl(active.url);
       if (cleanUrl) {
         linkEl.href = cleanUrl;
         linkEl.classList.remove('hidden');
-        linkText.textContent = `Open in ${active.source || 'Browser'}`;
+        linkEl.textContent = `Open ${active.source || 'Docs'}`;
       } else {
         linkEl.classList.add('hidden');
       }
 
+      // Pocket Review Card on Delivery / Sunday
       const pocketCard = document.getElementById('pocketReviewCard');
       const showPocket = gear === 'delivery' || gear === 'sunday';
       pocketCard.classList.toggle('hidden', !showPocket);
       if (showPocket) {
         const recallText = active.recall && active.recall.trim()
           ? active.recall.trim()
+          : active.deliverable
+          ? `Recall key concepts & deliverable: ${active.deliverable}`
           : 'Recall 2 key concepts from this topic before opening docs.';
         document.getElementById('pocketRecallDisplay').textContent = recallText;
         document.getElementById('inputPocketRecall').value = active.recall || '';
       }
-    }
 
-    // Context-aware Coding CTA
-    document.getElementById('btnPrimaryCodingLog').textContent = meta.primaryLabel;
-    document.getElementById('btnAltCodingLog').textContent = meta.altLabel;
+      // Primary CTA Label
+      const primaryBtn = document.getElementById('btnPrimaryCodingLog');
+      if (gear === 'normal' && isHtml5Day) {
+        primaryBtn.textContent = `Complete ${active.dayLabel} & Log Coding`;
+      } else {
+        primaryBtn.textContent = meta.primaryLabel;
+      }
+      document.getElementById('btnAltCodingLog').textContent = meta.altLabel;
+    }
 
     const codingToday = state.codingLog[todayKey];
     const doneNoteEl = document.getElementById('todayCodingDoneNote');
@@ -835,7 +922,7 @@
       doneNoteEl.classList.add('hidden');
     }
 
-    // Today's Workout Strip
+    // Step 2: Today's Workout
     const workoutToday = state.workoutLog[todayKey];
     const wBadge = document.getElementById('workoutStatusBadge');
     const wNormal = document.getElementById('workoutNormalActions');
@@ -887,6 +974,7 @@
       const all = getAllTopics();
       const next = all.find((t) => !state.mastered[t.id]);
       if (next) state.lastLessonId = next.id;
+      todayDetailsOpen = false;
     }
 
     const gear = getTodayGear();
@@ -942,16 +1030,21 @@
 
     saveState();
     renderAll();
-    showToast(type === 'full' ? '20m Workout logged!' : '5m Floor Reset logged!');
+    showToast(type === 'full' ? '20m Workout logged' : '5m Floor Reset logged');
   }
 
   /* =======================================================================
-     9. TRACKER VIEW (COLLAPSED ADD FORM + CLEAN FILTERS)
+     9. TRACKER VIEW (HTML5 COURSE #1 + COLLAPSED UPCOMING TRACKS)
      ======================================================================= */
   function populatePhaseSelect() {
     const sel = document.getElementById('selectNewPhase');
     if (!sel) return;
-    sel.innerHTML = PHASES.map((p) => `<option value="${p.id}">${p.badge}: ${escapeHtml(p.title)}</option>`).join('');
+    const options = [
+      '<option value="html5-course">COURSE 1: HTML5 Mastery (Days 1-7)</option>',
+      '<option value="html5-projects">HTML5 Practice Projects</option>',
+      ...PHASES.map((p) => `<option value="${p.id}">${p.badge}: ${escapeHtml(p.title)}</option>`)
+    ];
+    sel.innerHTML = options.join('');
   }
 
   function topicMatches(topic, q) {
@@ -963,15 +1056,80 @@
     const needle = q.toLowerCase();
     return (
       topic.title.toLowerCase().includes(needle) ||
+      (topic.deliverable || '').toLowerCase().includes(needle) ||
       (topic.source || '').toLowerCase().includes(needle) ||
       (topic.recall || '').toLowerCase().includes(needle)
     );
   }
 
+  function renderTopicRowHtml(item, q) {
+    const done = Boolean(state.mastered[item.id]);
+    const isPinned = state.lastLessonId === item.id;
+    const link = safeUrl(item.url);
+    const detailsHtml = buildStudyDetailsHtml(item);
+    const isExpanded = Boolean(expandedTopicIds[item.id]);
+
+    return `
+      <div class="nb-elevated rounded p-3 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" class="custom-check mt-0.5 js-topic-check" data-topic-id="${escapeHtml(item.id)}" ${done ? 'checked' : ''} />
+            <div class="min-w-0 space-y-1">
+              <p class="text-sm font-semibold leading-snug ${done ? 'line-through opacity-60' : ''}">
+                ${item.dayLabel ? `<span class="font-mono text-xs nb-accent-text mr-1">${escapeHtml(item.dayLabel)}:</span>` : ''}
+                ${highlightText(item.title, q)}
+              </p>
+              ${item.deliverable ? `<p class="text-xs nb-muted leading-snug">${highlightText(item.deliverable, q)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
+                <span class="px-1.5 py-0.5 rounded nb-card">${escapeHtml(item.handbookRef || item.source || 'Study')}</span>
+                ${isPinned ? '<span class="px-1.5 py-0.5 rounded nb-cta">Active Today</span>' : ''}
+              </div>
+            </div>
+          </label>
+
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0 pl-8 sm:pl-0">
+            ${
+              detailsHtml
+                ? `<button type="button" data-expand-topic="${escapeHtml(item.id)}" class="js-expand-topic min-h-[34px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">${isExpanded ? 'Hide' : 'Details'}</button>`
+                : ''
+            }
+            ${
+              link
+                ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="min-h-[34px] px-2.5 py-1 rounded nb-card font-mono text-[11px] font-bold inline-flex items-center">Open</a>`
+                : ''
+            }
+            <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic min-h-[34px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">
+              Edit
+            </button>
+            <button type="button" data-pin-topic="${escapeHtml(item.id)}" class="js-pin-topic min-h-[34px] px-2.5 py-1 rounded ${isPinned ? 'nb-cta' : 'nb-page border-2 nb-border'} font-mono text-[11px] font-bold cursor-pointer">
+              ${isPinned ? 'Active' : 'Set Today'}
+            </button>
+            ${
+              item.isCustom
+                ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic min-h-[34px] px-2.5 py-1 rounded nb-danger-tint font-mono text-[11px] font-bold cursor-pointer">Delete</button>`
+                : ''
+            }
+          </div>
+        </div>
+
+        ${
+          detailsHtml && isExpanded
+            ? `<div class="pt-2.5 border-t-2 nb-border-soft space-y-2.5 text-xs">${detailsHtml}</div>`
+            : ''
+        }
+      </div>
+    `;
+  }
+
   function renderTrackerView() {
     const all = getAllTopics();
-    const doneTotal = all.filter((t) => state.mastered[t.id]).length;
-    document.getElementById('trackerProgressLine').textContent = `${doneTotal} / ${all.length} Completed`;
+    const html5DaysDone = HTML5_DAYS.filter((d) => state.mastered[d.id]).length;
+    const html5ProjDone = HTML5_PROJECTS.filter((p) => state.mastered[p.id]).length;
+    const upcomingDone = TOPICS.filter((t) => state.mastered[t.id]).length;
+
+    document.getElementById('trackerProgressLine').textContent =
+      `HTML5: ${html5DaysDone}/${HTML5_DAYS.length} Days • Projects: ${html5ProjDone}/${HTML5_PROJECTS.length}`;
+    document.getElementById('upcomingSummaryCount').textContent = `${upcomingDone}/${TOPICS.length}`;
 
     document.querySelectorAll('.js-status-tab').forEach((btn) => {
       const active = btn.dataset.status === statusFilter;
@@ -981,73 +1139,67 @@
     });
 
     const q = searchQuery.trim();
-    const container = document.getElementById('trackerContainer');
-    const emptyEl = document.getElementById('trackerEmpty');
-    let shown = 0;
+    let totalShown = 0;
 
-    const html = PHASES.map((phase) => {
+    // 1. HTML5 Mastery Course #1 + Practice Projects
+    const html5Days = all.filter((t) => t.phaseId === 'html5-course' && topicMatches(t, q));
+    const html5Projs = all.filter((t) => t.phaseId === 'html5-projects' && topicMatches(t, q));
+    totalShown += html5Days.length + html5Projs.length;
+
+    const html5Blocks = [];
+    if (html5Days.length > 0) {
+      html5Blocks.push(`
+        <section class="nb-card rounded-md p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded nb-cta font-mono text-[10px] font-bold shrink-0">COURSE 1</span>
+              <h3 class="font-display font-bold text-base sm:text-lg truncate">HTML5 Mastery (7-Day Roadmap)</h3>
+            </div>
+            <span class="font-mono text-xs font-bold nb-elevated px-2 py-0.5 rounded shrink-0">${html5DaysDone}/${HTML5_DAYS.length}</span>
+          </div>
+          <div class="space-y-2">${html5Days.map((item) => renderTopicRowHtml(item, q)).join('')}</div>
+        </section>
+      `);
+    }
+
+    if (html5Projs.length > 0) {
+      html5Blocks.push(`
+        <section class="nb-card rounded-md p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold shrink-0">PROJECTS</span>
+              <h3 class="font-display font-bold text-base sm:text-lg truncate">HTML-Only Practice Projects (roadmap.sh)</h3>
+            </div>
+            <span class="font-mono text-xs font-bold nb-elevated px-2 py-0.5 rounded shrink-0">${html5ProjDone}/${HTML5_PROJECTS.length}</span>
+          </div>
+          <div class="space-y-2">${html5Projs.map((item) => renderTopicRowHtml(item, q)).join('')}</div>
+        </section>
+      `);
+    }
+
+    document.getElementById('html5CourseContainer').innerHTML = html5Blocks.join('');
+
+    // 2. Upcoming Full-Stack Phases (01-07)
+    const upcomingHtml = PHASES.map((phase) => {
       const items = all.filter((t) => t.phaseId === phase.id && topicMatches(t, q));
       if (items.length === 0) return '';
-      shown += items.length;
+      totalShown += items.length;
 
       const phaseAll = all.filter((t) => t.phaseId === phase.id);
       const phaseDone = phaseAll.filter((t) => state.mastered[t.id]).length;
       const mDone = Boolean(state.milestones[phase.id]);
 
-      const rowsHtml = items.map((item) => {
-        const done = Boolean(state.mastered[item.id]);
-        const isPinned = state.lastLessonId === item.id;
-        const link = safeUrl(item.url);
-
-        return `
-          <div class="nb-elevated rounded p-3 flex items-start justify-between gap-2.5">
-            <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
-              <input type="checkbox" class="custom-check mt-0.5 js-topic-check" data-topic-id="${escapeHtml(item.id)}" ${done ? 'checked' : ''} />
-              <div class="min-w-0 space-y-1">
-                <p class="text-sm font-semibold leading-snug ${done ? 'line-through opacity-60' : ''}">
-                  ${highlightText(item.title, q)}
-                </p>
-                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
-                  <span class="px-1.5 py-0.5 rounded nb-card">${escapeHtml(item.source || 'Study')}</span>
-                  ${item.recall ? '<span class="px-1.5 py-0.5 rounded nb-page border nb-border">Recall Note</span>' : ''}
-                  ${isPinned ? '<span class="px-1.5 py-0.5 rounded nb-cta">Active</span>' : ''}
-                </div>
-              </div>
-            </label>
-
-            <div class="flex items-center gap-1 shrink-0">
-              ${
-                link
-                  ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded nb-card flex items-center justify-center" title="Open resource" aria-label="Open resource">${ICONS.ext}</a>`
-                  : ''
-              }
-              <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic w-9 h-9 rounded nb-page border-2 nb-border flex items-center justify-center cursor-pointer" title="Edit link &amp; recall note" aria-label="Edit link and recall note">
-                ${ICONS.link}
-              </button>
-              <button type="button" data-pin-topic="${escapeHtml(item.id)}" class="js-pin-topic w-9 h-9 rounded ${isPinned ? 'nb-cta' : 'nb-page border-2 nb-border'} flex items-center justify-center cursor-pointer" title="Pin to Today" aria-label="Pin to Today">
-                ${ICONS.target}
-              </button>
-              ${
-                item.isCustom
-                  ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic w-9 h-9 rounded nb-danger-tint flex items-center justify-center cursor-pointer" title="Delete custom item" aria-label="Delete">${ICONS.trash}</button>`
-                  : ''
-              }
-            </div>
-          </div>
-        `;
-      }).join('');
-
       return `
-        <section class="nb-card rounded-md p-4 space-y-2.5">
+        <section class="nb-elevated rounded-md p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold shrink-0">${phase.badge}</span>
-              <h3 class="font-display font-bold text-base sm:text-lg truncate">${escapeHtml(phase.title)}</h3>
+              <h4 class="font-display font-bold text-sm sm:text-base truncate">${escapeHtml(phase.title)}</h4>
             </div>
-            <span class="font-mono text-xs font-bold nb-elevated px-2 py-0.5 rounded shrink-0">${phaseDone}/${phaseAll.length}</span>
+            <span class="font-mono text-xs font-bold nb-card px-2 py-0.5 rounded shrink-0">${phaseDone}/${phaseAll.length}</span>
           </div>
 
-          <div class="space-y-2">${rowsHtml}</div>
+          <div class="space-y-2">${items.map((item) => renderTopicRowHtml(item, q)).join('')}</div>
 
           <label class="flex items-center gap-2.5 pt-2 border-t-2 nb-border-soft cursor-pointer">
             <input type="checkbox" class="custom-check js-milestone-check" data-phase-id="${phase.id}" ${mDone ? 'checked' : ''} />
@@ -1059,8 +1211,9 @@
       `;
     }).join('');
 
-    container.innerHTML = html;
-    emptyEl.classList.toggle('hidden', shown > 0);
+    document.getElementById('upcomingTracksContainer').innerHTML = upcomingHtml;
+    document.getElementById('upcomingTracksWrap').classList.toggle('hidden', !upcomingHtml);
+    document.getElementById('trackerEmpty').classList.toggle('hidden', totalShown > 0);
   }
 
   /* =======================================================================
@@ -1241,7 +1394,7 @@
       ? 'Full Session Logged'
       : sessionType === 'sprint'
       ? 'Sprint Logged'
-      : 'Edit Breadcrumb';
+      : 'Edit Note';
 
     document.getElementById('inputTomorrowNote').value = state.tomorrowNote || '';
     document.getElementById('inputTomorrowUrl').value = state.tomorrowUrl || '';
@@ -1284,7 +1437,7 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast('Backup exported!');
+    showToast('Backup exported');
   }
 
   function importProgressJson(file) {
@@ -1299,9 +1452,9 @@
         saveState();
         applyTheme(state.theme);
         renderAll();
-        showToast('Backup imported!');
+        showToast('Backup imported');
       } catch {
-        showToast('Invalid JSON backup file.');
+        showToast('Invalid JSON backup file');
       }
     };
     reader.readAsText(file);
@@ -1332,12 +1485,16 @@
       btn.addEventListener('click', () => setTodayGear(btn.dataset.gear));
     });
 
-    // Today Topic & Breadcrumb
+    // Today Controls
     document.getElementById('btnSwitchTopic').addEventListener('click', () => switchView('tracker'));
     document.getElementById('btnEditBreadcrumb').addEventListener('click', () => openTomorrowModal('edit'));
     document.getElementById('btnEditTodayTopic').addEventListener('click', () => {
       const active = getActiveTopic();
       if (active) openEditTopicModal(active.id);
+    });
+    document.getElementById('btnToggleStudyDetails').addEventListener('click', () => {
+      todayDetailsOpen = !todayDetailsOpen;
+      renderTodayView();
     });
 
     // Pocket Review Inline Edit
@@ -1351,7 +1508,7 @@
       saveState();
       document.getElementById('pocketEditWrap').classList.add('hidden');
       renderTodayView();
-      showToast('Recall note saved!');
+      showToast('Recall note saved');
     });
 
     // Coding Timer
@@ -1370,16 +1527,17 @@
       saveState();
       updateTimerUI();
     });
-    document.querySelectorAll('.js-timer-preset').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mins = Number(btn.dataset.mins);
-        startTimer(mins);
-        showToast(`${mins}m timer started`);
-      });
+    document.getElementById('selectTimerPreset').addEventListener('change', (e) => {
+      const mins = Number(e.target.value);
+      stopTimer();
+      timerMinutes = mins;
+      timerSecondsLeft = mins * 60;
+      saveTimerState();
+      updateTimerUI();
     });
     document.getElementById('btnLaunchpad2m').addEventListener('click', () => {
       startTimer(2);
-      showToast('2m Launchpad started — just begin');
+      showToast('2m Launchpad started');
     });
 
     // Coding Log CTAs
@@ -1396,7 +1554,7 @@
     document.getElementById('btnWorkoutTimerToggle').addEventListener('click', toggleWorkoutTimer);
     document.getElementById('btnOverrideWorkout').addEventListener('click', () => logWorkoutSession('full'));
 
-    // Tracker Collapsible Add Form + Filters
+    // Tracker Add Form & Filters
     document.getElementById('btnToggleAddTopic').addEventListener('click', () => {
       const panel = document.getElementById('addTopicPanel');
       panel.classList.toggle('hidden');
@@ -1423,7 +1581,7 @@
       document.getElementById('inputNewUrl').value = '';
       document.getElementById('addTopicPanel').classList.add('hidden');
       renderAll();
-      showToast('Added & pinned to Today');
+      showToast('Added & set as Today');
     });
 
     document.querySelectorAll('.js-status-tab').forEach((btn) => {
@@ -1441,13 +1599,14 @@
       renderTrackerView();
     });
 
-    document.getElementById('trackerContainer').addEventListener('change', (e) => {
+    // Tracker Checkboxes (Delegated across both HTML5 & Upcoming containers)
+    document.getElementById('view-tracker').addEventListener('change', (e) => {
       const topicChk = e.target.closest('.js-topic-check');
       if (topicChk) {
         const id = topicChk.dataset.topicId;
         if (topicChk.checked) {
           state.mastered[id] = true;
-          showToast('Topic completed');
+          showToast('Completed');
         } else {
           delete state.mastered[id];
         }
@@ -1470,7 +1629,7 @@
       }
     });
 
-    // Grid View Mode & Wall Sheet Print
+    // Grid View Mode & Print Wall Sheet
     document.querySelectorAll('.js-grid-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         gridMode = btn.dataset.grid;
@@ -1482,14 +1641,23 @@
       window.print();
     });
 
-    // Delegated Actions
+    // Delegated Clicks
     document.addEventListener('click', (e) => {
+      const expBtn = e.target.closest('.js-expand-topic');
+      if (expBtn) {
+        const id = expBtn.dataset.expandTopic;
+        expandedTopicIds[id] = !expandedTopicIds[id];
+        renderTrackerView();
+        return;
+      }
+
       const pinBtn = e.target.closest('.js-pin-topic');
       if (pinBtn) {
         state.lastLessonId = pinBtn.dataset.pinTopic;
+        todayDetailsOpen = false;
         saveState();
         renderAll();
-        showToast('Pinned to Today');
+        showToast('Set as Today’s study');
         return;
       }
 
@@ -1541,7 +1709,7 @@
       saveState();
       renderAll();
       closeTomorrowModal();
-      showToast('Breadcrumb saved');
+      showToast('Note saved');
     });
     document.getElementById('btnSkipTomorrow').addEventListener('click', closeTomorrowModal);
 
@@ -1558,7 +1726,7 @@
       showToast('Topic updated');
     });
 
-    // Settings Modal Controls
+    // Settings Modal
     document.getElementById('btnCopyOrigin').addEventListener('click', (e) => {
       copyToClipboard(window.location.origin, e.currentTarget);
     });
