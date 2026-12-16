@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cadence" />
-  <link rel="manifest" href="./manifest.json?v=8" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=8" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=8" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=8" />
+  <link rel="manifest" href="./manifest.json?v=9" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=9" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=9" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=9" />
 
   <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,7 +41,7 @@
   </script>
 
   <!-- Neo-Brutalist Design System -->
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 
   <!-- Google Identity Services -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -77,14 +77,14 @@
           Today
         </button>
         <button type="button" data-view="tracker" class="js-nav-tab px-3.5 py-2 rounded font-mono text-xs font-bold border-2 cursor-pointer transition-colors">
-          Tracker
+          Course
         </button>
         <button type="button" data-view="habit" class="js-nav-tab px-3.5 py-2 rounded font-mono text-xs font-bold border-2 cursor-pointer transition-colors">
-          Grid
+          66-Day Grid
         </button>
       </nav>
 
-      <!-- Right Controls: Sync Pill + Theme + Settings Gear -->
+      <!-- Right Controls: Sync Status + Theme + Settings -->
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" id="btnHeaderSync" class="h-10 px-2.5 rounded nb-elevated nb-press flex items-center gap-1.5 font-mono text-[11px] font-bold cursor-pointer" title="Cloud sync status">
           <span id="navGoogleDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
@@ -108,7 +108,7 @@
   <!-- ==================== MAIN WORKSPACE ==================== -->
   <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 sm:py-7 pb-28 md:pb-12 no-print">
 
-    <!-- ==================== VIEW 1: GUIDED 1-2-3 TODAY FLOW ==================== -->
+    <!-- ==================== VIEW 1: GUIDED TODAY ==================== -->
     <section id="view-today" class="space-y-4">
       <!-- Sleek Minimal Progress Strip -->
       <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded nb-elevated font-mono text-[11px] font-bold">
@@ -123,34 +123,16 @@
         </span>
       </div>
 
-      <!-- Yesterday's Note (Plain Text Controls) -->
-      <div class="nb-elevated rounded-md px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <div class="min-w-0 flex-1">
-          <span class="font-mono text-[10px] font-bold uppercase nb-accent-text block">Yesterday's Note</span>
-          <p id="todayBreadcrumbText" class="text-xs sm:text-sm font-medium truncate">
-            No note saved yet — finish today to leave tomorrow's start.
-          </p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <a id="todayBreadcrumbLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded nb-cta font-mono text-[11px] font-bold">
-            Open Link
-          </a>
-          <button id="btnEditBreadcrumb" type="button" class="px-2.5 py-1.5 rounded nb-card font-mono text-[11px] font-bold cursor-pointer">
-            Edit
-          </button>
-        </div>
-      </div>
-
       <!-- 3-Gear Day Switcher -->
-      <div class="space-y-1.5">
-        <div class="nb-card rounded-md p-1.5 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Day gear switcher">
-          <button type="button" data-gear="normal" class="js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
+      <div class="space-y-1">
+        <div class="nb-card rounded-md p-1.5 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Day mode">
+          <button type="button" data-gear="normal" class="js-gear-btn min-h-[42px] px-2 py-1.5 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
             Normal Day
           </button>
-          <button type="button" data-gear="delivery" class="js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
+          <button type="button" data-gear="delivery" class="js-gear-btn min-h-[42px] px-2 py-1.5 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
             Delivery Day
           </button>
-          <button type="button" data-gear="sunday" class="js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
+          <button type="button" data-gear="sunday" class="js-gear-btn min-h-[42px] px-2 py-1.5 rounded font-mono text-[11px] sm:text-xs font-bold cursor-pointer transition-colors text-center">
             Sunday Shift
           </button>
         </div>
@@ -159,26 +141,34 @@
         </p>
       </div>
 
-      <!-- STEP 1: TODAY'S STUDY -->
+      <!-- STEP 1: TODAY'S STUDY CARD -->
       <article class="nb-card rounded-md p-4 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-mono text-[11px] font-bold uppercase tracking-wider nb-accent-text">
-            Step 1 • Today's Study
-          </span>
-          <button id="btnSwitchTopic" type="button" class="px-2.5 py-1 rounded nb-elevated font-mono text-[11px] font-bold cursor-pointer">
-            Switch Day
-          </button>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
+        <!-- Card Top Bar with Direct Prev / Next Navigation -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
             <span id="todayPhaseBadge" class="px-2 py-0.5 rounded nb-ink-panel font-mono text-[10px] font-bold uppercase">
-              HTML5 • DAY 1
+              HTML5 • DAY 1 OF 7
             </span>
-            <span id="todaySourceBadge" class="font-mono text-[11px] font-bold nb-muted">
-              Handbook Ch. 0–1
+            <span id="todayTopicStatusPill" class="hidden px-2 py-0.5 rounded nb-success-tint font-mono text-[10px] font-bold uppercase">
+              Done
             </span>
           </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnPrevTopic" type="button" class="min-h-[34px] px-2.5 py-1 rounded nb-elevated font-mono text-xs font-bold disabled:opacity-40 cursor-pointer">
+              ← Prev
+            </button>
+            <button id="btnNextTopic" type="button" class="min-h-[34px] px-2.5 py-1 rounded nb-elevated font-mono text-xs font-bold disabled:opacity-40 cursor-pointer">
+              Next →
+            </button>
+          </div>
+        </div>
+
+        <!-- Topic Title & Deliverable -->
+        <div class="space-y-2">
+          <p id="todaySourceBadge" class="font-mono text-[11px] font-bold nb-muted">
+            Handbook Ch. 0–1
+          </p>
           <h1 id="todayTopicTitle" class="font-display font-bold text-xl sm:text-2xl leading-tight tracking-tight">
             Web &amp; Boilerplate
           </h1>
@@ -187,17 +177,15 @@
           </p>
         </div>
 
-        <!-- Expandable Theory Checklist, Practical Lab & Errata -->
+        <!-- Expandable Theory & Lab Details -->
         <div id="todayDetailsWrap" class="space-y-2">
           <button id="btnToggleStudyDetails" type="button" class="px-3 py-1.5 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">
             Show Theory &amp; Lab ▾
           </button>
-          <div id="todayStudyDetails" class="hidden nb-elevated rounded-md p-3.5 space-y-3 text-xs sm:text-sm">
-            <!-- Populated dynamically by JS -->
-          </div>
+          <div id="todayStudyDetails" class="hidden nb-elevated rounded-md p-3.5 space-y-3 text-xs sm:text-sm"></div>
         </div>
 
-        <!-- Pocket Wait-Time Review Card (Delivery / Sunday Gear) -->
+        <!-- Pocket Review Card (Auto-shown on Delivery / Sunday) -->
         <div id="pocketReviewCard" class="hidden nb-elevated rounded-md p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono text-[10px] font-bold uppercase nb-accent-text">Pocket Review</span>
@@ -214,7 +202,7 @@
           </div>
         </div>
 
-        <!-- Clean Context-Aware Timer Bar -->
+        <!-- Simple Context-Aware Timer -->
         <div class="nb-elevated rounded-md p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -226,53 +214,70 @@
                 Reset
               </button>
             </div>
-
-            <div class="flex items-center gap-1.5">
-              <select id="selectTimerPreset" class="min-h-[38px] px-2 py-1 rounded nb-page border-2 nb-border font-mono text-xs font-bold cursor-pointer" aria-label="Timer duration">
-                <option value="45">45m Study</option>
-                <option value="25">25m Focus</option>
-                <option value="10">10m Sprint</option>
-                <option value="5">5m Pocket</option>
-                <option value="2">2m Launch</option>
-              </select>
-              <button id="btnTimerBeep" type="button" class="w-9 h-9 rounded nb-page border-2 nb-border flex items-center justify-center cursor-pointer" title="Toggle timer sound" aria-label="Toggle timer sound">
-                <span id="timerBeepIconWrap"></span>
-              </button>
-            </div>
+            <button id="btnTimerBeep" type="button" class="w-9 h-9 rounded nb-page border-2 nb-border flex items-center justify-center cursor-pointer" title="Toggle timer sound" aria-label="Toggle timer sound">
+              <span id="timerBeepIconWrap"></span>
+            </button>
           </div>
 
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input id="chkMarkTopicDone" type="checkbox" class="custom-check" checked />
-              <span class="font-mono text-[11px] font-bold">Mark topic done on log</span>
-            </label>
-            <button type="button" id="btnLaunchpad2m" class="font-mono text-[11px] font-bold underline nb-muted cursor-pointer">
-              Too tired? 2m Launchpad
-            </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-mins="45" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">45m</button>
+            <button type="button" data-mins="25" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">25m</button>
+            <button type="button" data-mins="10" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">10m</button>
+            <button type="button" data-mins="5" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">5m</button>
+            <button type="button" data-mins="2" class="js-timer-preset px-2.5 py-1 rounded border-2 font-mono text-[11px] font-bold cursor-pointer">2m Launch</button>
           </div>
         </div>
 
-        <!-- Primary Action + Quiet Secondary Actions -->
+        <!-- Primary Action + Dynamic Undo + Secondary Links -->
         <div class="space-y-2.5">
-          <button id="btnPrimaryCodingLog" type="button" class="w-full min-h-[50px] px-5 py-3 rounded nb-cta nb-hard-cta font-display font-bold text-base cursor-pointer text-center">
-            Complete Day 1 &amp; Log Coding
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnPrimaryCodingLog" type="button" class="flex-1 min-h-[50px] px-5 py-3 rounded nb-cta nb-hard-cta font-display font-bold text-base cursor-pointer text-center">
+              Mark Done &amp; Log Today
+            </button>
+            <button id="btnUndoActiveTopic" type="button" class="hidden min-h-[50px] px-4 py-3 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">
+              Undo Done
+            </button>
+          </div>
+
+          <!-- Dynamic Today Coding Log Status + Undo -->
+          <div id="todayCodingStatusRow" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded nb-success-tint font-mono text-xs font-bold">
+            <span id="todayCodingDoneNote">Today logged: Full Session</span>
+            <button id="btnUndoTodayCoding" type="button" class="underline cursor-pointer">Undo Log</button>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 font-mono text-xs">
             <button id="btnAltCodingLog" type="button" class="font-bold underline nb-muted cursor-pointer">
-              Or log 10m Sprint
+              Log 10m Sprint (keep topic open)
             </button>
             <div class="flex items-center gap-3">
               <a id="todayTopicLink" href="#" target="_blank" rel="noopener noreferrer" class="font-bold underline nb-accent-text">
                 Open Docs
               </a>
               <button id="btnEditTodayTopic" type="button" class="font-bold underline nb-muted cursor-pointer">
-                Edit Link &amp; Note
+                Edit Note
               </button>
             </div>
           </div>
-          <p id="todayCodingDoneNote" class="hidden font-mono text-xs font-bold text-emerald-600"></p>
         </div>
       </article>
+
+      <!-- Non-Blocking Yesterday / Tomorrow Cue Card -->
+      <div class="nb-elevated rounded-md px-3.5 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span class="font-mono text-[10px] font-bold uppercase nb-accent-text block">Next Session Cue</span>
+          <p id="todayBreadcrumbText" class="text-xs sm:text-sm font-medium truncate">
+            Optional: add a 1-line note for where to start next time.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="todayBreadcrumbLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1.5 rounded nb-cta font-mono text-[11px] font-bold">
+            Open Link
+          </a>
+          <button id="btnEditBreadcrumb" type="button" class="px-2.5 py-1.5 rounded nb-card font-mono text-[11px] font-bold cursor-pointer">
+            Edit
+          </button>
+        </div>
+      </div>
 
       <!-- STEP 2: TODAY'S WORKOUT -->
       <div class="nb-card rounded-md p-4 space-y-3">
@@ -297,6 +302,11 @@
           </button>
         </div>
 
+        <div id="workoutLoggedBanner" class="hidden flex items-center justify-between gap-2 nb-success-tint rounded px-3.5 py-2.5 font-mono text-xs font-bold">
+          <span id="workoutLoggedText">Logged: 20m Workout</span>
+          <button id="btnUndoWorkout" type="button" class="underline cursor-pointer">Undo</button>
+        </div>
+
         <div id="workoutDeliveryInfo" class="hidden flex items-center justify-between gap-2 nb-elevated rounded px-3.5 py-2.5">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded nb-ink-panel font-mono text-xs font-bold">D</span>
@@ -309,17 +319,30 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: TRACKER (HTML5 COURSE + UPCOMING) ==================== -->
+    <!-- ==================== VIEW 2: COURSE TRACKER ==================== -->
     <section id="view-tracker" class="hidden space-y-4">
       <div class="nb-card rounded-md p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="font-display font-bold text-xl">Study Tracker</h2>
-            <p id="trackerProgressLine" class="font-mono text-xs nb-muted">HTML5: 0/7 • Projects: 0/4</p>
+            <h2 class="font-display font-bold text-xl">Course Checklist</h2>
+            <p class="text-xs nb-muted mt-0.5">
+              Tick topics you have finished (tap again anytime to undo). Items stay visible so nothing gets lost.
+            </p>
           </div>
-          <button id="btnToggleAddTopic" type="button" class="min-h-[42px] px-3.5 py-2 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">
-            + Add Topic
+          <button id="btnToggleAddTopic" type="button" class="min-h-[40px] px-3 py-1.5 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer shrink-0">
+            + Add
           </button>
+        </div>
+
+        <!-- Course #1 Progress Bar -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between font-mono text-xs font-bold">
+            <span id="trackerProgressLine">HTML5: 0/7 Days • Projects: 0/4</span>
+            <span id="trackerProgressPct" class="nb-accent-text">0%</span>
+          </div>
+          <div class="w-full h-2.5 nb-elevated rounded-sm overflow-hidden p-0">
+            <div id="trackerProgressBar" class="h-full bg-[#FF6D1F] transition-all duration-200" style="width: 0%;"></div>
+          </div>
         </div>
 
         <!-- Collapsible Add Form -->
@@ -344,12 +367,12 @@
           </div>
         </form>
 
-        <!-- Clean Filter Row -->
+        <!-- Clean Filter Row (Defaults to ALL so ticked items never disappear!) -->
         <div class="flex flex-col sm:flex-row gap-2">
           <div class="nb-elevated rounded p-1 grid grid-cols-3 gap-1 shrink-0" role="tablist" aria-label="Filter status">
+            <button type="button" data-status="all" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">All</button>
             <button type="button" data-status="pending" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">To Do</button>
             <button type="button" data-status="done" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">Done</button>
-            <button type="button" data-status="all" class="js-status-tab px-3 py-1.5 rounded font-mono text-xs font-bold cursor-pointer">All</button>
           </div>
           <select id="trackerSourceFilter" class="min-h-[42px] px-2.5 py-2 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">
             <option value="all">All Sources</option>
@@ -366,7 +389,7 @@
         </div>
       </div>
 
-      <!-- Course #1: HTML5 Mastery (Days 1-7 + 4 Projects) -->
+      <!-- Course #1: HTML5 Mastery -->
       <div id="html5CourseContainer" class="space-y-4"></div>
 
       <!-- Upcoming Full-Stack Tracks (Collapsed cleanly) -->
@@ -453,7 +476,7 @@
     </button>
     <button type="button" data-view="tracker" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-1 font-mono text-[11px] font-bold cursor-pointer">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span>Tracker</span>
+      <span>Course</span>
     </button>
     <button type="button" data-view="habit" class="js-mobile-nav min-h-[54px] flex flex-col items-center justify-center gap-1 font-mono text-[11px] font-bold cursor-pointer">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -505,12 +528,12 @@
     </div>
   </div>
 
-  <!-- ==================== "WHERE SHOULD TOMORROW START?" MODAL ==================== -->
+  <!-- ==================== EDIT NOTE MODAL ==================== -->
   <div id="tomorrowModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
     <div class="nb-card rounded-md max-w-md w-full p-5 sm:p-6 space-y-4">
       <div class="space-y-1">
         <span id="tomorrowModalBadge" class="px-2 py-0.5 rounded nb-cta font-mono text-[10px] font-bold uppercase">
-          Session Logged
+          Next Session Cue
         </span>
         <h3 class="font-display font-bold text-xl">Where should tomorrow start?</h3>
         <p class="text-xs sm:text-sm nb-muted">
@@ -530,7 +553,7 @@
       </div>
 
       <div class="flex justify-end gap-2.5 pt-1">
-        <button id="btnSkipTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">Skip</button>
+        <button id="btnSkipTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-elevated font-mono text-xs font-bold cursor-pointer">Cancel</button>
         <button id="btnSaveTomorrow" type="button" class="min-h-[44px] px-4 rounded nb-cta nb-hard-cta font-mono text-xs font-bold cursor-pointer">Save Note</button>
       </div>
     </div>
@@ -589,18 +612,21 @@
     </div>
   </div>
 
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <!-- ==================== TOAST NOTIFICATION WITH UNDO ==================== -->
   <div id="toast" class="fixed bottom-16 md:bottom-6 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
-    <div class="nb-ink-panel rounded px-4 py-2.5 flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-[#FF6D1F]"></span>
+    <div class="nb-ink-panel rounded px-4 py-2.5 flex items-center gap-3">
+      <span class="w-2 h-2 rounded-full bg-[#FF6D1F] shrink-0"></span>
       <p id="toastText" class="font-mono text-xs font-semibold"></p>
+      <button id="btnToastUndo" type="button" class="hidden font-mono text-xs font-bold underline nb-accent-text cursor-pointer shrink-0">
+        Undo
+      </button>
     </div>
   </div>
 
   <!-- ==================== APPLICATION SCRIPTS ==================== -->
-  <script src="./js/config.js?v=8"></script>
-  <script src="./js/curriculum.js?v=8"></script>
-  <script src="./js/google-sync.js?v=8"></script>
-  <script src="./js/app.js?v=8"></script>
+  <script src="./js/config.js?v=9"></script>
+  <script src="./js/curriculum.js?v=9"></script>
+  <script src="./js/google-sync.js?v=9"></script>
+  <script src="./js/app.js?v=9"></script>
 </body>
 </html>

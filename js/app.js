@@ -1,6 +1,6 @@
 /* =========================================================================
    Cadence — 66-Day System
-   HTML5 Mastery Course #1 + Guided 1-2-3 Today Flow + Dual Habit Grids
+   Clear Guided Today Flow + Prev/Next Topic Stepping + Full Undo Support
    ========================================================================= */
 
 (function () {
@@ -196,7 +196,6 @@
     const allDates = Array.from(new Set([...Object.keys(codingLog), ...Object.keys(workoutLog)])).sort();
     const inferredStart = allDates.length ? allDates[0] : def.habitStartDate;
 
-    // Promote unstarted default 'l-1' to 'html5-d1'
     let lastLessonId = parsed.lastLessonId || 'html5-d1';
     if (lastLessonId === 'l-1' && !mastered['l-1']) {
       lastLessonId = 'html5-d1';
@@ -247,12 +246,16 @@
   let state = loadState();
   let currentView = 'today';
   let searchQuery = '';
-  let statusFilter = 'pending'; // 'pending' | 'done' | 'all'
+  let statusFilter = 'all'; // Default to ALL so ticked items stay visible
   let sourceFilter = 'all';
   let gridMode = 'both';
   let editingTopicId = null;
   let todayDetailsOpen = false;
   const expandedTopicIds = {};
+
+  // Session-local undo snapshots
+  let lastCodingSnapshot = null;
+  let lastWorkoutSnapshot = null;
 
   function saveState({ skipCloud = false } = {}) {
     state.habitLog = state.codingLog;
@@ -275,7 +278,7 @@
   }
 
   /* =======================================================================
-     4. UTILITIES & TOPIC MERGING
+     4. UTILITIES & TOPIC LIST
      ======================================================================= */
   function escapeHtml(str) {
     return String(str)
@@ -323,6 +326,18 @@
     return all.find((t) => !state.mastered[t.id]) || all[0];
   }
 
+  function stepTopic(delta) {
+    const all = getAllTopics();
+    const active = getActiveTopic();
+    const idx = all.findIndex((t) => t.id === active.id);
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= all.length) return;
+    state.lastLessonId = all[nextIdx].id;
+    todayDetailsOpen = false;
+    saveState();
+    renderAll();
+  }
+
   function applyTheme(theme) {
     const next = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
@@ -340,16 +355,25 @@
   }
 
   let toastTimer = null;
-  function showToast(msg) {
+  let activeUndoHandler = null;
+  function showToast(msg, undoFn = null) {
     const el = document.getElementById('toast');
+    const undoBtn = document.getElementById('btnToastUndo');
     document.getElementById('toastText').textContent = msg;
-    el.classList.remove('opacity-0', 'translate-y-2');
-    el.classList.add('opacity-100', 'translate-y-0');
+
+    activeUndoHandler = typeof undoFn === 'function' ? undoFn : null;
+    if (undoBtn) {
+      undoBtn.classList.toggle('hidden', !activeUndoHandler);
+    }
+
+    el.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+    el.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-      el.classList.add('opacity-0', 'translate-y-2');
-      el.classList.remove('opacity-100', 'translate-y-0');
-    }, 2600);
+      el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      el.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+      activeUndoHandler = null;
+    }, activeUndoHandler ? 5000 : 2600);
   }
 
   async function copyToClipboard(text, btnEl) {
@@ -453,25 +477,25 @@
     normal: {
       defaultMins: 45,
       hint: 'Normal Day: 5:40 PM 20m Workout + 6:45 PM 45-75m Study',
-      primaryLabel: 'Log Full Session',
+      primaryLabel: 'Mark Done & Log Today',
       primaryType: 'full',
-      altLabel: 'Or log 10m Sprint',
+      altLabel: 'Log 10m Sprint (keep topic open)',
       altType: 'sprint'
     },
     delivery: {
       defaultMins: 10,
       hint: 'Delivery Day (Home 8:00 PM): Workout Rest "D" + 10m Sprint',
-      primaryLabel: 'Log 10m Sprint',
+      primaryLabel: 'Mark Done & Log 10m Sprint',
       primaryType: 'sprint',
-      altLabel: 'Or log Full Session',
+      altLabel: 'Log Full Session instead',
       altType: 'full'
     },
     sunday: {
       defaultMins: 5,
       hint: 'Sunday Shift (9 AM-10 PM): Workout Rest "D" + 5m Pocket Review',
-      primaryLabel: 'Log 5m Pocket Review',
+      primaryLabel: 'Mark Done & Log 5m Pocket',
       primaryType: 'sprint',
-      altLabel: 'Or log 10m Sprint',
+      altLabel: 'Log 10m Sprint instead',
       altType: 'sprint'
     }
   };
@@ -570,10 +594,12 @@
     document.getElementById('btnTimerToggle').textContent = timerInterval ? 'Pause' : 'Start';
     document.getElementById('timerBeepIconWrap').innerHTML = state.beepEnabled ? ICONS.volOn : ICONS.volOff;
 
-    const sel = document.getElementById('selectTimerPreset');
-    if (sel && sel.value !== String(timerMinutes)) {
-      sel.value = String(timerMinutes);
-    }
+    document.querySelectorAll('.js-timer-preset').forEach((btn) => {
+      const mins = Number(btn.dataset.mins);
+      btn.className = mins === timerMinutes
+        ? 'js-timer-preset px-2.5 py-1 rounded border-2 nb-cta font-mono text-[11px] font-bold cursor-pointer'
+        : 'js-timer-preset px-2.5 py-1 rounded border-2 nb-border nb-page font-mono text-[11px] font-bold cursor-pointer';
+    });
 
     const wM = String(Math.floor(workoutSecondsLeft / 60)).padStart(2, '0');
     const wS = String(workoutSecondsLeft % 60).padStart(2, '0');
@@ -608,7 +634,7 @@
         state.timerSessions += 1;
         saveState();
         playCompletionBeep();
-        showToast('Timer complete — tap the orange button below to log today');
+        showToast('Timer finished — tap Mark Done below to log today');
         timerSecondsLeft = timerMinutes * 60;
         saveTimerState();
         updateTimerUI();
@@ -765,7 +791,7 @@
   }
 
   /* =======================================================================
-     8. NAVIGATION & GUIDED TODAY VIEW
+     8. NAVIGATION & DYNAMIC GUIDED TODAY VIEW
      ======================================================================= */
   function switchView(viewName) {
     currentView = viewName;
@@ -798,7 +824,9 @@
     const codingStats = computeHabitStats(state.codingLog, state.habitStartDate, todayKey);
     const workoutStats = computeHabitStats(state.workoutLog, state.habitStartDate, todayKey);
     const html5Done = HTML5_DAYS.filter((d) => state.mastered[d.id]).length;
+    const allTopics = getAllTopics();
     const active = getActiveTopic();
+    const activeIdx = active ? allTopics.findIndex((t) => t.id === active.id) : 0;
 
     // Minimal Top Strip
     document.getElementById('stripDate').textContent = todayKey;
@@ -814,33 +842,22 @@
       shieldTag.classList.add('hidden');
     }
 
-    // Yesterday's Note
-    document.getElementById('todayBreadcrumbText').textContent =
-      state.tomorrowNote && state.tomorrowNote.trim()
-        ? state.tomorrowNote.trim()
-        : 'No note saved yet — finish today to leave tomorrow’s start.';
-
-    const bcLink = document.getElementById('todayBreadcrumbLink');
-    const cleanBcUrl = safeUrl(state.tomorrowUrl);
-    if (cleanBcUrl) {
-      bcLink.href = cleanBcUrl;
-      bcLink.classList.remove('hidden');
-    } else {
-      bcLink.classList.add('hidden');
-    }
-
     // 3-Gear Switcher
     document.querySelectorAll('.js-gear-btn').forEach((btn) => {
       const isActive = btn.dataset.gear === gear;
       btn.className = isActive
-        ? 'js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold nb-cta cursor-pointer transition-colors text-center'
-        : 'js-gear-btn min-h-[44px] px-2 py-2 rounded font-mono text-[11px] sm:text-xs font-bold nb-elevated cursor-pointer transition-colors text-center';
+        ? 'js-gear-btn min-h-[42px] px-2 py-1.5 rounded font-mono text-[11px] sm:text-xs font-bold nb-cta cursor-pointer transition-colors text-center'
+        : 'js-gear-btn min-h-[42px] px-2 py-1.5 rounded font-mono text-[11px] sm:text-xs font-bold nb-elevated cursor-pointer transition-colors text-center';
     });
     const meta = GEAR_META[gear];
     document.getElementById('gearScheduleHint').textContent = meta.hint;
 
-    // Active Study Card
+    // Active Study Card + Prev/Next controls
+    document.getElementById('btnPrevTopic').disabled = activeIdx <= 0;
+    document.getElementById('btnNextTopic').disabled = activeIdx < 0 || activeIdx >= allTopics.length - 1;
+
     if (active) {
+      const isDone = Boolean(state.mastered[active.id]);
       const isHtml5Day = active.phaseId === 'html5-course';
       const isHtml5Proj = active.phaseId === 'html5-projects';
       const phase = PHASES.find((p) => p.id === active.phaseId);
@@ -853,6 +870,7 @@
         ? phase.badge
         : 'CUSTOM';
 
+      document.getElementById('todayTopicStatusPill').classList.toggle('hidden', !isDone);
       document.getElementById('todaySourceBadge').textContent = active.handbookRef || active.source || 'Study';
       document.getElementById('todayTopicTitle').textContent = active.title;
 
@@ -889,7 +907,7 @@
         linkEl.classList.add('hidden');
       }
 
-      // Pocket Review Card on Delivery / Sunday
+      // Pocket Review Card
       const pocketCard = document.getElementById('pocketReviewCard');
       const showPocket = gear === 'delivery' || gear === 'sunday';
       pocketCard.classList.toggle('hidden', !showPocket);
@@ -903,61 +921,105 @@
         document.getElementById('inputPocketRecall').value = active.recall || '';
       }
 
-      // Primary CTA Label
+      // Dynamic Primary CTA & Undo
       const primaryBtn = document.getElementById('btnPrimaryCodingLog');
-      if (gear === 'normal' && isHtml5Day) {
-        primaryBtn.textContent = `Complete ${active.dayLabel} & Log Coding`;
+      const undoTopicBtn = document.getElementById('btnUndoActiveTopic');
+      const nextTopic = activeIdx < allTopics.length - 1 ? allTopics[activeIdx + 1] : null;
+
+      if (isDone) {
+        undoTopicBtn.classList.remove('hidden');
+        if (nextTopic) {
+          primaryBtn.textContent = `Go to Next: ${nextTopic.dayLabel || nextTopic.title.slice(0, 24)} →`;
+          primaryBtn.disabled = false;
+        } else {
+          primaryBtn.textContent = 'All Topics Completed';
+          primaryBtn.disabled = true;
+        }
       } else {
-        primaryBtn.textContent = meta.primaryLabel;
+        undoTopicBtn.classList.add('hidden');
+        primaryBtn.disabled = false;
+        primaryBtn.textContent = gear === 'normal' && isHtml5Day
+          ? `Mark ${active.dayLabel} Done & Log Today`
+          : meta.primaryLabel;
       }
+
       document.getElementById('btnAltCodingLog').textContent = meta.altLabel;
     }
 
+    // Dynamic Today Coding Status Row + Undo
     const codingToday = state.codingLog[todayKey];
-    const doneNoteEl = document.getElementById('todayCodingDoneNote');
+    const statusRow = document.getElementById('todayCodingStatusRow');
     if (codingToday) {
-      doneNoteEl.classList.remove('hidden');
-      doneNoteEl.textContent = codingToday === 'full' ? 'Today logged: Full Session' : 'Today logged: Sprint';
+      statusRow.classList.remove('hidden');
+      document.getElementById('todayCodingDoneNote').textContent =
+        codingToday === 'full' ? 'Today logged: Full Session' : 'Today logged: Sprint';
     } else {
-      doneNoteEl.classList.add('hidden');
+      statusRow.classList.add('hidden');
     }
 
-    // Step 2: Today's Workout
+    // Non-blocking Next Session Cue
+    document.getElementById('todayBreadcrumbText').textContent =
+      state.tomorrowNote && state.tomorrowNote.trim()
+        ? state.tomorrowNote.trim()
+        : 'Optional: add a 1-line note for where to start next time.';
+
+    const bcLink = document.getElementById('todayBreadcrumbLink');
+    const cleanBcUrl = safeUrl(state.tomorrowUrl);
+    if (cleanBcUrl) {
+      bcLink.href = cleanBcUrl;
+      bcLink.classList.remove('hidden');
+    } else {
+      bcLink.classList.add('hidden');
+    }
+
+    // Step 2: Today's Workout (with Dynamic Undo!)
     const workoutToday = state.workoutLog[todayKey];
     const wBadge = document.getElementById('workoutStatusBadge');
     const wNormal = document.getElementById('workoutNormalActions');
+    const wLogged = document.getElementById('workoutLoggedBanner');
+    const wLoggedText = document.getElementById('workoutLoggedText');
     const wDeliv = document.getElementById('workoutDeliveryInfo');
 
-    if (gear === 'delivery' || gear === 'sunday') {
+    if (workoutToday === 'full' || workoutToday === 'sprint') {
       wNormal.classList.add('hidden');
+      wDeliv.classList.add('hidden');
+      wLogged.classList.remove('hidden');
+      wLoggedText.textContent = workoutToday === 'full' ? 'Logged today: 20m Workout' : 'Logged today: 5m Floor Reset';
+      wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-success-tint';
+      wBadge.textContent = workoutToday === 'full' ? '20m Done' : '5m Reset';
+    } else if (gear === 'delivery' || gear === 'sunday') {
+      wNormal.classList.add('hidden');
+      wLogged.classList.add('hidden');
       wDeliv.classList.remove('hidden');
-      if (workoutToday === 'full' || workoutToday === 'sprint') {
-        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-success-tint';
-        wBadge.textContent = workoutToday === 'full' ? '20m Done' : '5m Reset';
-      } else {
-        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-ink-panel';
-        wBadge.textContent = 'Rest (D)';
-      }
+      wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-ink-panel';
+      wBadge.textContent = 'Rest (D)';
     } else {
       wNormal.classList.remove('hidden');
+      wLogged.classList.add('hidden');
       wDeliv.classList.add('hidden');
-      if (workoutToday === 'full') {
-        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-success-tint';
-        wBadge.textContent = '20m Done';
-      } else if (workoutToday === 'sprint') {
-        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-accent-tint';
-        wBadge.textContent = '5m Reset';
-      } else {
-        wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-elevated';
-        wBadge.textContent = 'Pending';
-      }
+      wBadge.className = 'px-2 py-0.5 rounded font-mono text-[10px] font-bold nb-elevated';
+      wBadge.textContent = 'Pending';
     }
 
     updateTimerUI();
   }
 
-  function logCodingSession(type) {
+  function completeCurrentTopicAndLog(type) {
     const todayKey = getTodayKey();
+    const active = getActiveTopic();
+    if (!active) return;
+
+    // Save undo snapshot
+    lastCodingSnapshot = {
+      topicId: active.id,
+      wasMastered: Boolean(state.mastered[active.id]),
+      prevCodingLog: state.codingLog[todayKey],
+      hadActiveDate: state.activeDates.includes(todayKey),
+      prevHistoryLen: (state.sessionHistory || []).length
+    };
+
+    state.mastered[active.id] = true;
+
     const existing = state.codingLog[todayKey];
     if (type === 'full' || !existing) {
       state.codingLog[todayKey] = type;
@@ -965,16 +1027,6 @@
     if (!state.activeDates.includes(todayKey)) {
       state.activeDates.push(todayKey);
       state.activeDates.sort();
-    }
-
-    const active = getActiveTopic();
-    const markDone = document.getElementById('chkMarkTopicDone').checked;
-    if (markDone && active) {
-      state.mastered[active.id] = true;
-      const all = getAllTopics();
-      const next = all.find((t) => !state.mastered[t.id]);
-      if (next) state.lastLessonId = next.id;
-      todayDetailsOpen = false;
     }
 
     const gear = getTodayGear();
@@ -988,8 +1040,8 @@
         track: 'coding',
         type,
         durationMins: elapsedMins,
-        topicId: active ? active.id : '',
-        topicTitle: active ? active.title : 'Coding Session',
+        topicId: active.id,
+        topicTitle: active.title,
         note: '',
         ts: Date.now()
       },
@@ -1001,11 +1053,109 @@
     saveTimerState();
     saveState();
     renderAll();
-    openTomorrowModal(type);
+
+    showToast(`Completed ${active.dayLabel || active.title}`, undoLastCodingAction);
+  }
+
+  function logSprintOnly(type) {
+    const todayKey = getTodayKey();
+    const active = getActiveTopic();
+
+    lastCodingSnapshot = {
+      topicId: active ? active.id : null,
+      wasMastered: active ? Boolean(state.mastered[active.id]) : false,
+      prevCodingLog: state.codingLog[todayKey],
+      hadActiveDate: state.activeDates.includes(todayKey),
+      prevHistoryLen: (state.sessionHistory || []).length
+    };
+
+    const existing = state.codingLog[todayKey];
+    if (type === 'full' || !existing) {
+      state.codingLog[todayKey] = type;
+    }
+    if (!state.activeDates.includes(todayKey)) {
+      state.activeDates.push(todayKey);
+      state.activeDates.sort();
+    }
+
+    state.sessionHistory = [
+      {
+        id: `code-${todayKey}-${Date.now()}`,
+        date: todayKey,
+        track: 'coding',
+        type,
+        durationMins: type === 'full' ? 45 : 10,
+        topicId: active ? active.id : '',
+        topicTitle: active ? active.title : 'Coding Sprint',
+        note: '',
+        ts: Date.now()
+      },
+      ...(state.sessionHistory || [])
+    ].slice(0, 30);
+
+    stopTimer();
+    timerSecondsLeft = timerMinutes * 60;
+    saveTimerState();
+    saveState();
+    renderAll();
+
+    showToast('Today’s coding session logged', undoTodayCodingLog);
+  }
+
+  function undoLastCodingAction() {
+    const todayKey = getTodayKey();
+    if (!lastCodingSnapshot) return;
+    const snap = lastCodingSnapshot;
+    lastCodingSnapshot = null;
+
+    if (snap.topicId) {
+      if (snap.wasMastered) state.mastered[snap.topicId] = true;
+      else delete state.mastered[snap.topicId];
+    }
+    if (snap.prevCodingLog) state.codingLog[todayKey] = snap.prevCodingLog;
+    else delete state.codingLog[todayKey];
+
+    if (!snap.hadActiveDate) {
+      state.activeDates = state.activeDates.filter((d) => d !== todayKey);
+    }
+    if (state.sessionHistory && state.sessionHistory.length > snap.prevHistoryLen) {
+      state.sessionHistory = state.sessionHistory.slice(1);
+    }
+
+    saveState();
+    renderAll();
+    showToast('Action undone');
+  }
+
+  function undoActiveTopicDone() {
+    const active = getActiveTopic();
+    if (!active || !state.mastered[active.id]) return;
+    delete state.mastered[active.id];
+    saveState();
+    renderAll();
+    showToast(`Marked ${active.dayLabel || active.title} as To Do`);
+  }
+
+  function undoTodayCodingLog() {
+    const todayKey = getTodayKey();
+    if (!state.codingLog[todayKey]) return;
+    delete state.codingLog[todayKey];
+    state.activeDates = state.activeDates.filter((d) => d !== todayKey);
+    if (state.sessionHistory && state.sessionHistory.length > 0 && state.sessionHistory[0].date === todayKey && state.sessionHistory[0].track === 'coding') {
+      state.sessionHistory = state.sessionHistory.slice(1);
+    }
+    saveState();
+    renderAll();
+    showToast('Today’s coding log removed');
   }
 
   function logWorkoutSession(type) {
     const todayKey = getTodayKey();
+    lastWorkoutSnapshot = {
+      prevState: state.workoutLog[todayKey],
+      prevHistoryLen: (state.sessionHistory || []).length
+    };
+
     state.workoutLog[todayKey] = type;
 
     if (workoutInterval) {
@@ -1030,11 +1180,31 @@
 
     saveState();
     renderAll();
-    showToast(type === 'full' ? '20m Workout logged' : '5m Floor Reset logged');
+    showToast(type === 'full' ? '20m Workout logged' : '5m Floor Reset logged', undoTodayWorkout);
+  }
+
+  function undoTodayWorkout() {
+    const todayKey = getTodayKey();
+    const gear = getTodayGear();
+    if (lastWorkoutSnapshot && lastWorkoutSnapshot.prevState) {
+      state.workoutLog[todayKey] = lastWorkoutSnapshot.prevState;
+    } else if (gear === 'delivery' || gear === 'sunday') {
+      state.workoutLog[todayKey] = 'delivery';
+    } else {
+      delete state.workoutLog[todayKey];
+    }
+    lastWorkoutSnapshot = null;
+
+    if (state.sessionHistory && state.sessionHistory.length > 0 && state.sessionHistory[0].date === todayKey && state.sessionHistory[0].track === 'workout') {
+      state.sessionHistory = state.sessionHistory.slice(1);
+    }
+    saveState();
+    renderAll();
+    showToast('Workout log undone');
   }
 
   /* =======================================================================
-     9. TRACKER VIEW (HTML5 COURSE #1 + COLLAPSED UPCOMING TRACKS)
+     9. COURSE TRACKER VIEW (NON-VANISHING + SIMPLE 2-BUTTON ROWS)
      ======================================================================= */
   function populatePhaseSelect() {
     const sel = document.getElementById('selectNewPhase');
@@ -1070,51 +1240,44 @@
     const isExpanded = Boolean(expandedTopicIds[item.id]);
 
     return `
-      <div class="nb-elevated rounded p-3 space-y-2.5">
+      <div class="nb-elevated rounded p-3 space-y-2.5 ${done ? 'opacity-85' : ''}">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
           <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
             <input type="checkbox" class="custom-check mt-0.5 js-topic-check" data-topic-id="${escapeHtml(item.id)}" ${done ? 'checked' : ''} />
             <div class="min-w-0 space-y-1">
-              <p class="text-sm font-semibold leading-snug ${done ? 'line-through opacity-60' : ''}">
+              <p class="text-sm font-semibold leading-snug ${done ? 'line-through opacity-70' : ''}">
                 ${item.dayLabel ? `<span class="font-mono text-xs nb-accent-text mr-1">${escapeHtml(item.dayLabel)}:</span>` : ''}
                 ${highlightText(item.title, q)}
               </p>
               ${item.deliverable ? `<p class="text-xs nb-muted leading-snug">${highlightText(item.deliverable, q)}</p>` : ''}
               <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
                 <span class="px-1.5 py-0.5 rounded nb-card">${escapeHtml(item.handbookRef || item.source || 'Study')}</span>
-                ${isPinned ? '<span class="px-1.5 py-0.5 rounded nb-cta">Active Today</span>' : ''}
+                ${done ? '<span class="px-1.5 py-0.5 rounded nb-success-tint">Done</span>' : ''}
+                ${isPinned ? '<span class="px-1.5 py-0.5 rounded nb-cta">On Today</span>' : ''}
               </div>
             </div>
           </label>
 
           <div class="flex flex-wrap items-center gap-1.5 shrink-0 pl-8 sm:pl-0">
-            ${
-              detailsHtml
-                ? `<button type="button" data-expand-topic="${escapeHtml(item.id)}" class="js-expand-topic min-h-[34px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">${isExpanded ? 'Hide' : 'Details'}</button>`
-                : ''
-            }
-            ${
-              link
-                ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="min-h-[34px] px-2.5 py-1 rounded nb-card font-mono text-[11px] font-bold inline-flex items-center">Open</a>`
-                : ''
-            }
-            <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic min-h-[34px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">
-              Edit
+            <button type="button" data-expand-topic="${escapeHtml(item.id)}" class="js-expand-topic min-h-[34px] px-2.5 py-1 rounded nb-page border-2 nb-border font-mono text-[11px] font-bold cursor-pointer">
+              ${isExpanded ? 'Hide ▴' : 'Details ▾'}
             </button>
             <button type="button" data-pin-topic="${escapeHtml(item.id)}" class="js-pin-topic min-h-[34px] px-2.5 py-1 rounded ${isPinned ? 'nb-cta' : 'nb-page border-2 nb-border'} font-mono text-[11px] font-bold cursor-pointer">
-              ${isPinned ? 'Active' : 'Set Today'}
+              ${isPinned ? 'On Today' : 'Study Today'}
             </button>
-            ${
-              item.isCustom
-                ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic min-h-[34px] px-2.5 py-1 rounded nb-danger-tint font-mono text-[11px] font-bold cursor-pointer">Delete</button>`
-                : ''
-            }
           </div>
         </div>
 
         ${
-          detailsHtml && isExpanded
-            ? `<div class="pt-2.5 border-t-2 nb-border-soft space-y-2.5 text-xs">${detailsHtml}</div>`
+          isExpanded
+            ? `<div class="pt-2.5 border-t-2 nb-border-soft space-y-2.5 text-xs">
+                 ${detailsHtml || '<p class="nb-muted">No extra notes yet.</p>'}
+                 <div class="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] font-bold">
+                   ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded nb-cta">Open ${escapeHtml(item.source || 'Docs')}</a>` : ''}
+                   <button type="button" data-edit-topic="${escapeHtml(item.id)}" class="js-edit-topic px-2.5 py-1 rounded nb-card cursor-pointer">Edit Link &amp; Note</button>
+                   ${item.isCustom ? `<button type="button" data-del-topic="${escapeHtml(item.id)}" class="js-del-topic px-2.5 py-1 rounded nb-danger-tint cursor-pointer ml-auto">Delete</button>` : ''}
+                 </div>
+               </div>`
             : ''
         }
       </div>
@@ -1126,9 +1289,12 @@
     const html5DaysDone = HTML5_DAYS.filter((d) => state.mastered[d.id]).length;
     const html5ProjDone = HTML5_PROJECTS.filter((p) => state.mastered[p.id]).length;
     const upcomingDone = TOPICS.filter((t) => state.mastered[t.id]).length;
+    const pct = Math.round(((html5DaysDone + html5ProjDone) / (HTML5_DAYS.length + HTML5_PROJECTS.length)) * 100);
 
     document.getElementById('trackerProgressLine').textContent =
       `HTML5: ${html5DaysDone}/${HTML5_DAYS.length} Days • Projects: ${html5ProjDone}/${HTML5_PROJECTS.length}`;
+    document.getElementById('trackerProgressPct').textContent = `${pct}%`;
+    document.getElementById('trackerProgressBar').style.width = `${pct}%`;
     document.getElementById('upcomingSummaryCount').textContent = `${upcomingDone}/${TOPICS.length}`;
 
     document.querySelectorAll('.js-status-tab').forEach((btn) => {
@@ -1141,7 +1307,6 @@
     const q = searchQuery.trim();
     let totalShown = 0;
 
-    // 1. HTML5 Mastery Course #1 + Practice Projects
     const html5Days = all.filter((t) => t.phaseId === 'html5-course' && topicMatches(t, q));
     const html5Projs = all.filter((t) => t.phaseId === 'html5-projects' && topicMatches(t, q));
     totalShown += html5Days.length + html5Projs.length;
@@ -1179,7 +1344,6 @@
 
     document.getElementById('html5CourseContainer').innerHTML = html5Blocks.join('');
 
-    // 2. Upcoming Full-Stack Phases (01-07)
     const upcomingHtml = PHASES.map((phase) => {
       const items = all.filter((t) => t.phaseId === phase.id && topicMatches(t, q));
       if (items.length === 0) return '';
@@ -1388,14 +1552,7 @@
   /* =======================================================================
      11. MODALS, EXPORT/IMPORT & EVENT BINDING
      ======================================================================= */
-  function openTomorrowModal(sessionType) {
-    const badge = document.getElementById('tomorrowModalBadge');
-    badge.textContent = sessionType === 'full'
-      ? 'Full Session Logged'
-      : sessionType === 'sprint'
-      ? 'Sprint Logged'
-      : 'Edit Note';
-
+  function openTomorrowModal() {
     document.getElementById('inputTomorrowNote').value = state.tomorrowNote || '';
     document.getElementById('inputTomorrowUrl').value = state.tomorrowUrl || '';
     document.getElementById('tomorrowModal').classList.remove('hidden');
@@ -1467,6 +1624,16 @@
   }
 
   function bindEvents() {
+    // Toast Undo
+    document.getElementById('btnToastUndo').addEventListener('click', () => {
+      if (typeof activeUndoHandler === 'function') {
+        const fn = activeUndoHandler;
+        activeUndoHandler = null;
+        document.getElementById('toast').classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        fn();
+      }
+    });
+
     // 3-Tab Nav
     document.querySelectorAll('.js-nav-tab, .js-mobile-nav').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
@@ -1485,9 +1652,12 @@
       btn.addEventListener('click', () => setTodayGear(btn.dataset.gear));
     });
 
+    // Direct Prev / Next Topic Stepping on Today
+    document.getElementById('btnPrevTopic').addEventListener('click', () => stepTopic(-1));
+    document.getElementById('btnNextTopic').addEventListener('click', () => stepTopic(1));
+
     // Today Controls
-    document.getElementById('btnSwitchTopic').addEventListener('click', () => switchView('tracker'));
-    document.getElementById('btnEditBreadcrumb').addEventListener('click', () => openTomorrowModal('edit'));
+    document.getElementById('btnEditBreadcrumb').addEventListener('click', openTomorrowModal);
     document.getElementById('btnEditTodayTopic').addEventListener('click', () => {
       const active = getActiveTopic();
       if (active) openEditTopicModal(active.id);
@@ -1527,32 +1697,39 @@
       saveState();
       updateTimerUI();
     });
-    document.getElementById('selectTimerPreset').addEventListener('change', (e) => {
-      const mins = Number(e.target.value);
-      stopTimer();
-      timerMinutes = mins;
-      timerSecondsLeft = mins * 60;
-      saveTimerState();
-      updateTimerUI();
-    });
-    document.getElementById('btnLaunchpad2m').addEventListener('click', () => {
-      startTimer(2);
-      showToast('2m Launchpad started');
+    document.querySelectorAll('.js-timer-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mins = Number(btn.dataset.mins);
+        stopTimer();
+        timerMinutes = mins;
+        timerSecondsLeft = mins * 60;
+        saveTimerState();
+        updateTimerUI();
+      });
     });
 
-    // Coding Log CTAs
+    // Primary Dynamic Study CTA (Mark Done & Log OR Go to Next Topic)
     document.getElementById('btnPrimaryCodingLog').addEventListener('click', () => {
-      logCodingSession(GEAR_META[getTodayGear()].primaryType);
+      const active = getActiveTopic();
+      if (!active) return;
+      if (state.mastered[active.id]) {
+        stepTopic(1);
+      } else {
+        completeCurrentTopicAndLog(GEAR_META[getTodayGear()].primaryType);
+      }
     });
     document.getElementById('btnAltCodingLog').addEventListener('click', () => {
-      logCodingSession(GEAR_META[getTodayGear()].altType);
+      logSprintOnly(GEAR_META[getTodayGear()].altType);
     });
+    document.getElementById('btnUndoActiveTopic').addEventListener('click', undoActiveTopicDone);
+    document.getElementById('btnUndoTodayCoding').addEventListener('click', undoTodayCodingLog);
 
-    // Workout Strip
+    // Workout Strip + Undo
     document.getElementById('btnWorkoutFull').addEventListener('click', () => logWorkoutSession('full'));
     document.getElementById('btnWorkoutReset').addEventListener('click', () => logWorkoutSession('sprint'));
     document.getElementById('btnWorkoutTimerToggle').addEventListener('click', toggleWorkoutTimer);
     document.getElementById('btnOverrideWorkout').addEventListener('click', () => logWorkoutSession('full'));
+    document.getElementById('btnUndoWorkout').addEventListener('click', undoTodayWorkout);
 
     // Tracker Add Form & Filters
     document.getElementById('btnToggleAddTopic').addEventListener('click', () => {
@@ -1581,7 +1758,7 @@
       document.getElementById('inputNewUrl').value = '';
       document.getElementById('addTopicPanel').classList.add('hidden');
       renderAll();
-      showToast('Added & set as Today');
+      showToast('Added & set on Today');
     });
 
     document.querySelectorAll('.js-status-tab').forEach((btn) => {
@@ -1599,33 +1776,43 @@
       renderTrackerView();
     });
 
-    // Tracker Checkboxes (Delegated across both HTML5 & Upcoming containers)
+    // Tracker Checkboxes with Undo Toast
     document.getElementById('view-tracker').addEventListener('change', (e) => {
       const topicChk = e.target.closest('.js-topic-check');
       if (topicChk) {
         const id = topicChk.dataset.topicId;
+        const wasChecked = Boolean(state.mastered[id]);
         if (topicChk.checked) {
           state.mastered[id] = true;
-          showToast('Completed');
         } else {
           delete state.mastered[id];
         }
         saveState();
         renderAll();
+        showToast(topicChk.checked ? 'Topic marked Done' : 'Topic marked To Do', () => {
+          if (wasChecked) state.mastered[id] = true;
+          else delete state.mastered[id];
+          saveState();
+          renderAll();
+          showToast('Checkbox undone');
+        });
         return;
       }
 
       const mChk = e.target.closest('.js-milestone-check');
       if (mChk) {
         const pid = mChk.dataset.phaseId;
-        if (mChk.checked) {
-          state.milestones[pid] = true;
-          showToast('Milestone shipped');
-        } else {
-          delete state.milestones[pid];
-        }
+        const wasDone = Boolean(state.milestones[pid]);
+        if (mChk.checked) state.milestones[pid] = true;
+        else delete state.milestones[pid];
         saveState();
         renderTrackerView();
+        showToast(mChk.checked ? 'Milestone shipped' : 'Milestone unchecked', () => {
+          if (wasDone) state.milestones[pid] = true;
+          else delete state.milestones[pid];
+          saveState();
+          renderTrackerView();
+        });
       }
     });
 
@@ -1657,7 +1844,8 @@
         todayDetailsOpen = false;
         saveState();
         renderAll();
-        showToast('Set as Today’s study');
+        switchView('today');
+        showToast('Loaded on Today');
         return;
       }
 
@@ -1670,13 +1858,27 @@
       const delBtn = e.target.closest('.js-del-topic');
       if (delBtn) {
         const id = delBtn.dataset.delTopic;
+        const removedItem = (state.customTopics || []).find((t) => t.id === id);
+        const wasMastered = Boolean(state.mastered[id]);
+        const prevLink = state.topicLinks[id];
+        const prevRecall = state.topicRecall[id];
+
         state.customTopics = (state.customTopics || []).filter((t) => t.id !== id);
         delete state.mastered[id];
         delete state.topicLinks[id];
         delete state.topicRecall[id];
         saveState();
         renderAll();
-        showToast('Item deleted');
+
+        showToast('Custom item deleted', () => {
+          if (removedItem) state.customTopics.push(removedItem);
+          if (wasMastered) state.mastered[id] = true;
+          if (prevLink) state.topicLinks[id] = prevLink;
+          if (prevRecall) state.topicRecall[id] = prevRecall;
+          saveState();
+          renderAll();
+          showToast('Item restored');
+        });
         return;
       }
 
@@ -1756,13 +1958,20 @@
       document.getElementById('resetModal').classList.add('hidden');
     });
     document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      const backupBeforeReset = JSON.parse(JSON.stringify(state));
       const currentTheme = state.theme;
       state = getDefaultState();
       state.theme = currentTheme;
       saveState();
       renderAll();
       document.getElementById('resetModal').classList.add('hidden');
-      showToast('All local progress cleared');
+      showToast('All local progress cleared', () => {
+        state = normalizeState(backupBeforeReset);
+        saveState();
+        applyTheme(state.theme);
+        renderAll();
+        showToast('Progress restored');
+      });
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1787,7 +1996,7 @@
   }
 
   /* =======================================================================
-     12. PWA INSTALL & SERVICE WORKER
+     12. PWA INSTALL & SERVICE WORKER (AUTO-REFRESH ON NEW VERSION)
      ======================================================================= */
   let deferredInstallPrompt = null;
 
@@ -1819,6 +2028,13 @@
       location.hostname === '127.0.0.1';
 
     if ('serviceWorker' in navigator && isSafeHost) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
           reg.update().catch(() => {});
@@ -1828,7 +2044,6 @@
             nw.addEventListener('statechange', () => {
               if (nw.state === 'installed' && navigator.serviceWorker.controller) {
                 nw.postMessage('SKIP_WAITING');
-                showToast('Updated to latest Cadence build');
               }
             });
           });
